@@ -6,6 +6,22 @@ const os = require('node:os');
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT_DIR = __dirname;
 
+// Загружаем .env локально (в продакшене переменные задаются в Vercel Environment Variables)
+const ENV_PATH = path.join(ROOT_DIR, '.env');
+if (fs.existsSync(ENV_PATH)) {
+  for (const line of fs.readFileSync(ENV_PATH, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    const val = trimmed.slice(eqIdx + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -48,7 +64,15 @@ const server = http.createServer((req, res) => {
 
   // Локальная эмуляция Vercel-функции заказа
   if (safeRelPath === '/api/order') {
-    require('./api/order.js')(req, res);
+    Promise.resolve()
+      .then(() => require('./api/order.js')(req, res))
+      .catch((err) => {
+        console.error('[server] /api/order failed:', err);
+        if (!res.headersSent) {
+          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        }
+        res.end(JSON.stringify({ ok: false }));
+      });
     return;
   }
 
@@ -66,19 +90,31 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (!fs.existsSync(resolvedPath) || fs.statSync(resolvedPath).isDirectory()) {
+  let targetPath = resolvedPath;
+  if (fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory()) {
+    if (!safeRelPath.endsWith('/')) {
+      res.writeHead(302, { Location: safeRelPath + '/' });
+      res.end();
+      return;
+    }
+    targetPath = path.join(targetPath, 'index.html');
+  }
+
+  if (!fs.existsSync(targetPath) || fs.statSync(targetPath).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('404 Not Found');
     return;
   }
 
-  const ext = path.extname(resolvedPath).toLowerCase();
+  const ext = path.extname(targetPath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   res.writeHead(200, {
     'Content-Type': contentType,
     'Cache-Control': 'no-cache'
   });
-  fs.createReadStream(resolvedPath).pipe(res);
+  fs.createReadStream(targetPath)
+    .on('error', () => res.destroy())
+    .pipe(res);
 });
 
 server.listen(PORT, '0.0.0.0', () => {

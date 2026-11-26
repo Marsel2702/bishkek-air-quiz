@@ -6,6 +6,7 @@
   "scripts": {
     "build": "echo 'Static site ready'",
     "start": "node server.js",
-    "test": "node --test test.js"
+    "test": "node --test test.js tests/variant-c.test.js",
+    "test:c": "node --test tests/variant-c.test.js"
   }
 }

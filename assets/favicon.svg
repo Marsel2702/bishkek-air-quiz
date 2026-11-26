@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-  <rect width="120" height="120" rx="26" fill="#0F172A"/>
-  <!-- Piece 1: Alpine Peak & Left Wing -->
-  <path d="M20 96L57 22H63L78.5 53H64.5L60 44L34 96H20Z" fill="#F8FAFC"/>
-  <!-- Piece 2: Laminar Air Louver & Right Base -->
-  <path d="M59 60H82L100 96H86L74 72H53L59 60Z" fill="#0D9488"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <!-- AERA Bishkek — Favicon (Full-bleed Alpine Circle + Clean Air Arch) -->
+  <circle cx="50" cy="50" r="48" fill="#FBF9F6"/>
+  <g transform="translate(50, 50) scale(0.9565) translate(-50, -50)">
+  <path d="M5.37 61.13 A46 46 0 1 1 94.63 61.13 C76 54 63.5 32.5 50 32.5 C36.5 32.5 24 54 5.37 61.13 Z" fill="#1B5E3A"/>
+  <path d="M50 47.5 C60.5 47.5 71.5 68 88.23 75.59 A46 46 0 0 1 11.77 75.59 C28.5 68 39.5 47.5 50 47.5 Z" fill="#1B5E3A"/>
+  </g>
 </svg>

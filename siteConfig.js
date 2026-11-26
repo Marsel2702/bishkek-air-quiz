@@ -4,13 +4,13 @@
  */
 
 const CONTACTS = {
-  phoneDisplay: '+996 (555) 90-90-90',
-  phoneRaw: '+996555909090',
-  phoneHref: 'tel:+996555909090',
-  whatsappNumber: '996555909090',
-  whatsappDisplay: '+996 (555) 90-90-90',
+  phoneDisplay: '+996 (706) 15-22-44',
+  phoneRaw: '+996706152244',
+  phoneHref: 'tel:+996706152244',
+  whatsappNumber: '996706152244',
+  whatsappDisplay: '+996 (706) 15-22-44',
   whatsappHref:
-    'https://wa.me/996555909090?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%9F%D0%BE%D0%BC%D0%BE%D0%B3%D0%B8%D1%82%D0%B5%2C%20%D0%BF%D0%BE%D0%B6%D0%B0%D0%BB%D1%83%D0%B9%D1%81%D1%82%D0%B0%2C%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D0%BE%D1%87%D0%B8%D1%81%D1%82%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%20AERA%20%D0%B4%D0%BB%D1%8F%20%D0%BA%D0%B2%D0%B0%D1%80%D1%82%D0%B8%D1%80%D1%8B',
+    'https://wa.me/996706152244?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%9F%D0%BE%D0%BC%D0%BE%D0%B3%D0%B8%D1%82%D0%B5%2C%20%D0%BF%D0%BE%D0%B6%D0%B0%D0%BB%D1%83%D0%B9%D1%81%D1%82%D0%B0%2C%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D0%BE%D1%87%D0%B8%D1%81%D1%82%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%20AERA%20%D0%B4%D0%BB%D1%8F%20%D0%BA%D0%B2%D0%B0%D1%80%D1%82%D0%B8%D1%80%D1%8B',
   workHours: 'Ежедневно 09:00 — 21:00'
 };
 
@@ -32,7 +32,7 @@ const siteConfig = {
   PHONE_HREF: CONTACTS.phoneHref,
   WHATSAPP_HREF: CONTACTS.whatsappHref,
   WORK_HOURS: CONTACTS.workHours,
-  META_PIXEL_ID: 'AERA_BISHKEK_PIXEL',
+  META_PIXEL_ID: '1691984986055576',
 
   contacts: CONTACTS,
 
@@ -64,8 +64,7 @@ const siteConfig = {
     badge: 'СПЕЦЦЕНА К ЗАКАЗУ -53%',
     description:
       'Комбинированный блок: Pre-Filter + медицинский HEPA H13 + сотовый активированный уголь против зимнего смога и запаха печного угля.',
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuBo2obxvR-EM-hMfuZrsFr22EIinLDhA0r6RBnqs4M2_eGEqLOe_0tQsP_xJeJp27pduJci3CAHovWQpUFZLvvPt7lRDfiEvWzGdZ_NEzL7wXIjU_5Ess3ObXXr7SbeLMDlpRtfv4pCV7Fq1tYn5ZpOpfOQL2Jf_tcYSDNrwGWYFS2mNuluaEi5SLRP1WHBxnIq4voDCDrsWVZYhOUjvPy48rXPgbH6Ve1Ye_dhFRcR11EgpZaB_wxp'
+    image: '/assets/filter-hepa.svg'
   },
 
   // Линейка приборов AERA (Фактическая партия со склада в г. Бишкек)
@@ -120,28 +119,27 @@ const siteConfig = {
         'Ночной режим 28 дБ — тихий сон без бликов',
         '6 сенсорных кнопок, таймер 1–8 ч, пульт ДУ в комплекте'
       ],
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuDNMucX_F921ktjIp0O-aG-Khzo5tX1LhvWeSMp1CddFEChhFBM64Mm58CpmvVGEOBFbu6YQ9McCrabnIQcdjrzd8XbxEboEz4UiJ0MOtPoCzNDWUvxyjlqsDbCrPbSBm4lx6F2EqqbWWZUrcfHKsBS2xjvdTe3kOhIw4GpE6rXyM1d5ZN4TZLvxbaBl95q8K2fcz95FHrXnPso6SoIbAvDQUqqeA9czMUc_80Ms7kHMxvA0mLvIbLI',
+      image: '/assets/aera-compact-main.png',
       gallery: [
         {
           label: '1. Общий вид',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDNMucX_F921ktjIp0O-aG-Khzo5tX1LhvWeSMp1CddFEChhFBM64Mm58CpmvVGEOBFbu6YQ9McCrabnIQcdjrzd8XbxEboEz4UiJ0MOtPoCzNDWUvxyjlqsDbCrPbSBm4lx6F2EqqbWWZUrcfHKsBS2xjvdTe3kOhIw4GpE6rXyM1d5ZN4TZLvxbaBl95q8K2fcz95FHrXnPso6SoIbAvDQUqqeA9czMUc_80Ms7kHMxvA0mLvIbLI',
-          alt: 'AERA Compact AR-6614 в интерьере спальни'
+          src: '/assets/aera-compact-main.png',
+          alt: 'AERA Compact AR-6614 — 6 сенсорных кнопок и лаконичный корпус'
         },
         {
-          label: '2. Панель 6 кнопок',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBpKex85AwQkIZvLZyj1wi8sP951KLQuU52TRmIUctszcsG3qEWDMalEvEuhu7d6uxtbu9XqJf3qwh_z9TgCelPr9KPWV8NQFj72rPo9UxSVstKMEcvZFUb41dVVCjlodjtIMipfv4hQmEUZsprYifJ16yWTi1bcg355CERS1FdzNRewg4gXXqy91tZJonHGNEsevCC9rZIJR-44bPQhrWRxr-GTCGVlflcOly-j8knR0zM51Trq1QZ',
-          alt: 'Сенсорное управление AERA Compact и ночной режим 28 дБ'
+          label: '2. Серия с LCD',
+          src: '/assets/aera-sense-smooth.png',
+          alt: 'Сравнение корпуса Compact и старших моделей с передним дисплеем'
         },
         {
           label: '3. Блок HEPA H13',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBF3YJgRj7QzXsa8wOl5ym3uN2md8JEzMtgcb4QhWSF2_oiMks0lrxiCk8waLUAosEGsO5_HY2_6_q1c4A5U3xSmCM-FSvVt6xvEvFX5_-DmqRl8XtVwipxaSWY-myfMdh6aVP0oHnuKURljrT7mD4WrUg8pHasN_Nk-HTdS0AwGE43DZLm1wWr7j1JOzZ4t5Rf4BrYt97BDirCHxVqKdDq_rkW9cVajP9RIbkjsrVIgAG_tc_ru8WS',
+          src: '/assets/filter-hepa.svg',
           alt: 'Многослойный фильтр HEPA H13 + сотовый активированный уголь'
         },
         {
           label: '4. В интерьере',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBlH8q4RhxnFakJCSL0gtid_mYo2MQVK8WaqFp7A3J95BPHwCfFRvY22BBf0BRdKp9PN66WGK4Q4iVWjx-hoDFVsHuj_JxbfgYUfzK1lV3oyodGYv5_OPFIenLYGAeDn2mUoR16Xo5rKlEXN-AxyU3r15LIwBHFEUIKX4NOSN4wtL3OyyIbgEqUsxE4L6KaYt8UXSTxRJfpp8S00oMtvLpNSasiXQTg-85XlYbDWgubAYX8oncPtEGm',
-          alt: 'AERA Compact рядом с кроватью в спальне'
+          src: '/assets/hero-room.png',
+          alt: 'Очиститель воздуха AERA в интерьере бишкекской квартиры'
         }
       ],
       packages: {
@@ -218,27 +216,26 @@ const siteConfig = {
         'Мощность 35 Вт, CADR 240 м³/ч, высота 57 см (320×165×570 мм), вес 2.85 кг',
         'Ночной режим 28 дБ, пульт ДУ в комплекте'
       ],
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuDNFPl_c9lpLr-LbGTokDdSxn1kOrk3_mLGrFrV_oTyTukpps8g4CdLb-4zEcxh8XACy6X4Tw6bzZ1DrnVVtBVMlPBbtazEt_n1FJDuQv0zTOOCw0saqNpHcz6Gp1jg6tvRKEKlnpEWQb8pTzLgr7WLBm60S7hk_sUS3FE57bUbScopGHI4FKARhEPtRTQZeX_Et5od5AaykYjbW-bVUkmiEGon_cVODZGztV04D1DYqU32p2tRKree',
+      image: '/assets/aera-sense-main.png',
       gallery: [
         {
           label: '1. Общий вид',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDNFPl_c9lpLr-LbGTokDdSxn1kOrk3_mLGrFrV_oTyTukpps8g4CdLb-4zEcxh8XACy6X4Tw6bzZ1DrnVVtBVMlPBbtazEt_n1FJDuQv0zTOOCw0saqNpHcz6Gp1jg6tvRKEKlnpEWQb8pTzLgr7WLBm60S7hk_sUS3FE57bUbScopGHI4FKARhEPtRTQZeX_Et5od5AaykYjbW-bVUkmiEGon_cVODZGztV04D1DYqU32p2tRKree',
-          alt: 'AERA Sense AR-6662 с цветным LCD-дисплеем PM2.5'
+          src: '/assets/aera-sense-main.png',
+          alt: 'AERA Sense AR-6662 с цветным LCD-дисплеем PM2.5 и рельефной панелью'
         },
         {
-          label: '2. LCD-дисплей PM2.5',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAuOMqC6KTN3AT2FJB4Xp5Q_Fz65Aj0r6Vj36cezF_5O_RaGqOA4ZfAMhkKH0n3RP9RJlt22lQ0Iu_TE791kRxWB0hwaZKWUkrw5FMXYHj72PZgDTrLQZbalEs86xx5_ZdQWtxh1AJ_6rb6FwZN8crPg-jBE8JHl601H6ElufmLzH4Vs8oBZJsxYlvlFY37jveTTGaDCC2BM-DKBKFK-F52s5_wnvlgZ9cpaqCUGMhdbbm3SNsRF_-B',
-          alt: 'Цветной LCD-дисплей с датчиком PM2.5 и температурой'
+          label: '2. Вариант корпуса',
+          src: '/assets/aera-sense-smooth.png',
+          alt: 'AERA Sense с цветным LCD-дисплеем PM2.5 и классической панелью'
         },
         {
           label: '3. Блок HEPA H13',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBF3YJgRj7QzXsa8wOl5ym3uN2md8JEzMtgcb4QhWSF2_oiMks0lrxiCk8waLUAosEGsO5_HY2_6_q1c4A5U3xSmCM-FSvVt6xvEvFX5_-DmqRl8XtVwipxaSWY-myfMdh6aVP0oHnuKURljrT7mD4WrUg8pHasN_Nk-HTdS0AwGE43DZLm1wWr7j1JOzZ4t5Rf4BrYt97BDirCHxVqKdDq_rkW9cVajP9RIbkjsrVIgAG_tc_ru8WS',
+          src: '/assets/filter-hepa.svg',
           alt: 'Фильтр HEPA H13 + сотовый уголь против запаха гари'
         },
         {
           label: '4. В интерьере',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDxTfoD84q-VtnqhM9fCyh8cbyh7MPC4BazDDLG5kQGwWBcw4hqI2UFkQTtxt9YIwXmA2DomcbTQLPy7knmoRRNcphUbybH3QRFEXVIyz4w9kNPuRkEv2b6LXU0iWuNpBXYTWKzpb9zLhenL3H9uk2xsw4lPEEns3_md7YPyh71g80j6fOlESb95yGlhGKME7cZYGyHTTqbOOG7Zhrcms7uYA8NuVbiO4ab4INGDHXuJJT28acUvSAg',
+          src: '/assets/hero-room.png',
           alt: 'AERA Sense в современной квартире в Бишкеке'
         }
       ],
@@ -317,28 +314,27 @@ const siteConfig = {
         'Верхний круглый OLED-дисплей с 3-цветным кольцом AQI, PM2.5 и °C',
         'Мощность 35 Вт, ночной режим 28 дБ, пульт ДУ в комплекте'
       ],
-      image:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuA8EstV8GIewqkJf6jwih-_x_HT-R1-LfqCNPVwg6RrdZGgV34MIBqcyhvN3HCJpAy9HBTCPTqTAOrfNFIXjmAjsJEHe-pdgPC24tK9P8i8CtQwprdepLNCSBUVUoY20eOtzyz6SZqaNrQqroPVzrcM3v0uPTZILHC691KDPnaLoIEuUnn4V-JGy9YXElhMyn1lO2Equff62LNZnLSR4yYiogSgrm33lepQ3rB-7DszRzrVneYiX2H5',
+      image: '/assets/aera-prox-main.png',
       gallery: [
         {
           label: '1. Башня 63 см',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA8EstV8GIewqkJf6jwih-_x_HT-R1-LfqCNPVwg6RrdZGgV34MIBqcyhvN3HCJpAy9HBTCPTqTAOrfNFIXjmAjsJEHe-pdgPC24tK9P8i8CtQwprdepLNCSBUVUoY20eOtzyz6SZqaNrQqroPVzrcM3v0uPTZILHC691KDPnaLoIEuUnn4V-JGy9YXElhMyn1lO2Equff62LNZnLSR4yYiogSgrm33lepQ3rB-7DszRzrVneYiX2H5',
+          src: '/assets/aera-prox-main.png',
           alt: 'Флагманская круглая башня AERA Pro X AR-669 высотой 63 см'
         },
         {
-          label: '2. Круглый OLED',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAuOMqC6KTN3AT2FJB4Xp5Q_Fz65Aj0r6Vj36cezF_5O_RaGqOA4ZfAMhkKH0n3RP9RJlt22lQ0Iu_TE791kRxWB0hwaZKWUkrw5FMXYHj72PZgDTrLQZbalEs86xx5_ZdQWtxh1AJ_6rb6FwZN8crPg-jBE8JHl601H6ElufmLzH4Vs8oBZJsxYlvlFY37jveTTGaDCC2BM-DKBKFK-F52s5_wnvlgZ9cpaqCUGMhdbbm3SNsRF_-B',
-          alt: 'Верхний круглый OLED-дисплей с трехцветным кольцом качества воздуха, PM2.5 и температурой'
+          label: '2. Верхний OLED',
+          src: '/assets/aera-prox-top.png',
+          alt: 'Верхний дисплей AERA Pro X с температурой, датчиком PM2.5 и пультом ДУ'
         },
         {
           label: '3. Бочонок 360°',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBF3YJgRj7QzXsa8wOl5ym3uN2md8JEzMtgcb4QhWSF2_oiMks0lrxiCk8waLUAosEGsO5_HY2_6_q1c4A5U3xSmCM-FSvVt6xvEvFX5_-DmqRl8XtVwipxaSWY-myfMdh6aVP0oHnuKURljrT7mD4WrUg8pHasN_Nk-HTdS0AwGE43DZLm1wWr7j1JOzZ4t5Rf4BrYt97BDirCHxVqKdDq_rkW9cVajP9RIbkjsrVIgAG_tc_ru8WS',
+          src: '/assets/filter-hepa.svg',
           alt: 'Цилиндрический фильтр-бочонок 360° HEPA H13 + активный уголь'
         },
         {
           label: '4. В интерьере',
-          src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBefvM1_Io5tWiqVVvOXKo8l_Gj7AhsCMU52RudWkh8u7PUCP58AWsGQKj3ELbFa-mmoNV6sfCGvl36kAWt9miA5WMH0Yo_jG0AF5wiXluvP96vqlSbAa7KUnr1IdbJexn4gdvPOYFfBWGk7_eX4bQXutpkCk5XnpNEg1CwwfQElfOPtXT0GuPXrBm8RDFNbivAnyBtbXSiu0aRca2QHcXbNtC3dkkbNs49y_3XldKCYQO8iIFDVB5H',
-          alt: 'AERA Pro X в просторном зале 30–50 м²'
+          src: '/assets/hero-room.png',
+          alt: 'AERA Pro X в просторном зале с видом на горы Бишкека'
         }
       ],
       packages: {

@@ -3,3 +3,8 @@ server.js
 .env
 .env.*
 README.md
+reels/
+marketing/
+lalafo/
+tests/
+.claude/
