@@ -8,8 +8,17 @@
 
 const BISHKEK_LAT = 42.8746;
 const BISHKEK_LON = 74.5698;
+const BISHKEK_BOUNDS = '42.75,74.40,43.00,74.80';
+const WAQI_MAX_AGE_MS = 6 * 3600 * 1000;
 const SENSOR_COMMUNITY_URL = `https://data.sensor.community/airrohr/v1/filter/area=${BISHKEK_LAT},${BISHKEK_LON},15`;
 const OPEN_METEO_URL = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${BISHKEK_LAT}&longitude=${BISHKEK_LON}&current=pm2_5,pm10,us_aqi&timezone=Asia%2FBishkek`;
+
+function medianNumber(sortedNums) {
+  if (!sortedNums.length) return 0;
+  const mid = Math.floor(sortedNums.length / 2);
+  if (sortedNums.length % 2 === 1) return sortedNums[mid];
+  return (sortedNums[mid - 1] + sortedNums[mid]) / 2;
+}
 
 const EPA_PM25_BREAKPOINTS = [
   [0.0, 9.0, 0, 50],
@@ -58,31 +67,58 @@ async function fetchJsonWithTimeout(url, timeoutMs = 5500, fetchImpl = fetch) {
   }
 }
 
-async function fetchFromWaqi(token, fetchImpl = fetch) {
-  const data = await fetchJsonWithTimeout(
-    `https://api.waqi.info/feed/bishkek/?token=${encodeURIComponent(token)}`,
-    5000,
-    fetchImpl
-  );
-  if (!data || data.status !== 'ok' || !data.data || !Number.isFinite(Number(data.data.aqi))) {
-    throw new Error('WAQI invalid payload');
+async function fetchFromWaqi(token, fetchImpl = fetch, nowMs = Date.now()) {
+  // Используем /v2/map/bounds по Бишкеку, т.к. /feed/bishkek/ указывает на закрытую в 2025 г. станцию Посольства США
+  const url = `https://api.waqi.info/v2/map/bounds?latlng=${BISHKEK_BOUNDS}&networks=all&token=${encodeURIComponent(token)}`;
+  const data = await fetchJsonWithTimeout(url, 5500, fetchImpl);
+  if (!data || data.status !== 'ok' || !Array.isArray(data.data) || data.data.length === 0) {
+    throw new Error('WAQI invalid bounds payload');
   }
-  const d = data.data;
-  const usAqi = Math.round(Number(d.aqi));
-  const pm25 = Number.isFinite(Number(d.iaqi?.pm25?.v)) ? Number(d.iaqi.pm25.v) : null;
-  const pm10 = Number.isFinite(Number(d.iaqi?.pm10?.v)) ? Number(d.iaqi.pm10.v) : null;
-  const timeIso = d.time?.iso ? toBishkekIsoTime(d.time.iso) : toBishkekIsoTime(new Date());
+
+  const freshStations = [];
+  for (const item of data.data) {
+    if (!item || item.aqi === '-' || item.aqi === null || item.aqi === undefined) continue;
+    const aqi = Number(item.aqi);
+    if (!Number.isFinite(aqi) || aqi < 0 || aqi > 500) continue;
+
+    const rawTime = item.station && item.station.time ? item.station.time : null;
+    const tsMs = rawTime ? Date.parse(rawTime) : NaN;
+    if (!Number.isFinite(tsMs) || nowMs - tsMs > WAQI_MAX_AGE_MS || tsMs - nowMs > 3600 * 1000) {
+      continue;
+    }
+
+    freshStations.push({
+      uid: item.uid,
+      name: String((item.station && item.station.name) || '').trim(),
+      aqi: Math.round(aqi),
+      tsMs
+    });
+  }
+
+  if (freshStations.length === 0) {
+    throw new Error('WAQI no fresh Bishkek stations');
+  }
+
+  const sortedByAqi = [...freshStations].sort((a, b) => a.aqi - b.aqi);
+  const aqiValues = sortedByAqi.map((s) => s.aqi);
+  const medianAqi = Math.round(medianNumber(aqiValues));
+  const minStation = sortedByAqi[0];
+  const maxStation = sortedByAqi[sortedByAqi.length - 1];
+  const newestTs = Math.max(...freshStations.map((s) => s.tsMs));
 
   return {
     ok: true,
-    source: 'AQICN / WAQI',
-    sourceUrl: 'https://aqicn.org/city/kyrgyzstan/bishkek/',
-    stationCount: 1,
+    source: 'WAQI',
+    sourceUrl: 'https://aqicn.org/map/bishkek/',
+    stationCount: freshStations.length,
     current: {
-      us_aqi: usAqi,
-      pm2_5: pm25,
-      pm10,
-      time: timeIso
+      us_aqi: medianAqi,
+      pm2_5: null,
+      pm10: null,
+      min_us_aqi: minStation.aqi,
+      max_us_aqi: maxStation.aqi,
+      max_station: maxStation.name || null,
+      time: toBishkekIsoTime(new Date(newestTs))
     }
   };
 }
@@ -117,14 +153,14 @@ async function fetchFromSensorCommunity(fetchImpl = fetch) {
   }
 
   const pm25List = readings.map((r) => r.pm25).sort((a, b) => a - b);
-  const pm10List = readings.map((r) => r.pm10).filter((v) => v !== null);
-  const avgPm25 = pm25List.reduce((acc, v) => acc + v, 0) / pm25List.length;
+  const pm10List = readings.map((r) => r.pm10).filter((v) => v !== null).sort((a, b) => a - b);
+  const cityPm25 = medianNumber(pm25List);
   const maxPm25 = pm25List[pm25List.length - 1];
   const minPm25 = pm25List[0];
-  const avgPm10 = pm10List.length ? pm10List.reduce((acc, v) => acc + v, 0) / pm10List.length : null;
+  const cityPm10 = pm10List.length ? medianNumber(pm10List) : null;
   const newestTs = Math.max(...readings.map((r) => r.tsMs).filter(Boolean));
 
-  const avgAqi = pm25ToUsAqi(avgPm25);
+  const cityAqi = pm25ToUsAqi(cityPm25);
   const maxAqi = pm25ToUsAqi(maxPm25);
 
   return {
@@ -133,9 +169,9 @@ async function fetchFromSensorCommunity(fetchImpl = fetch) {
     sourceUrl: 'https://maps.sensor.community/#12/42.8746/74.5698',
     stationCount: readings.length,
     current: {
-      us_aqi: avgAqi,
-      pm2_5: Number(avgPm25.toFixed(1)),
-      pm10: avgPm10 !== null ? Number(avgPm10.toFixed(1)) : null,
+      us_aqi: cityAqi,
+      pm2_5: Number(cityPm25.toFixed(1)),
+      pm10: cityPm10 !== null ? Number(cityPm10.toFixed(1)) : null,
       min_pm2_5: Number(minPm25.toFixed(1)),
       max_pm2_5: Number(maxPm25.toFixed(1)),
       max_us_aqi: maxAqi,
@@ -164,11 +200,11 @@ async function fetchFromOpenMeteo(fetchImpl = fetch) {
   };
 }
 
-async function getBishkekAqi({ waqiToken, fetchImpl = fetch } = {}) {
-  const token = String(waqiToken || process.env.WAQI_TOKEN || '').trim();
+async function getBishkekAqi({ waqiToken, fetchImpl = fetch, nowMs = Date.now() } = {}) {
+  const token = String(waqiToken !== undefined ? waqiToken : process.env.WAQI_TOKEN || '').trim();
   if (token) {
     try {
-      return await fetchFromWaqi(token, fetchImpl);
+      return await fetchFromWaqi(token, fetchImpl, nowMs);
     } catch (_err) {
       // Переходим к уличным датчикам Sensor.Community
     }

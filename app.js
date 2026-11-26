@@ -993,6 +993,15 @@
     return `${n} датчиков`;
   }
 
+  function pluralStations(n) {
+    const mod100 = n % 100;
+    const mod10 = n % 10;
+    if (mod100 >= 11 && mod100 <= 14) return `${n} станций`;
+    if (mod10 === 1) return `${n} станция`;
+    if (mod10 >= 2 && mod10 <= 4) return `${n} станции`;
+    return `${n} станций`;
+  }
+
   function classifyUsAqi(aqi) {
     const val = Number(aqi);
     if (!Number.isFinite(val) || val < 0) return null;
@@ -1060,16 +1069,28 @@
       const pm25Num = hasPm25 ? Number(cur.pm2_5) : null;
       const pm25 = pm25Num !== null ? pm25Num.toFixed(1) : null;
       const maxPm25 = Number.isFinite(Number(cur.max_pm2_5)) ? Number(cur.max_pm2_5) : null;
+      const maxAqi = Number.isFinite(Number(cur.max_us_aqi)) ? Math.round(Number(cur.max_us_aqi)) : null;
+      const maxStation = typeof cur.max_station === 'string' ? cur.max_station.trim() : '';
       const stations = Number(payload.stationCount) || 0;
       const timeMatch = typeof cur.time === 'string' ? cur.time.match(/T(\d{2}:\d{2})/) : null;
 
       let detail = '';
-      if (stations >= 2 && maxPm25 !== null && pm25Num !== null && maxPm25 >= pm25Num * 1.6) {
-        detail = ` (${pluralSensors(stations)} в городе, пик ${maxPm25.toFixed(1)} мкг/м³${timeMatch ? `, ${timeMatch[1]}` : ''})`;
-      } else if (stations >= 2) {
-        detail = ` (${pluralSensors(stations)}${timeMatch ? `, обновлено в ${timeMatch[1]}` : ''})`;
-      } else if (timeMatch) {
-        detail = `, обновлено в ${timeMatch[1]}`;
+      if (pm25Num !== null) {
+        if (stations >= 2 && maxPm25 !== null && maxPm25 >= pm25Num * 1.6) {
+          detail = ` (${pluralSensors(stations)} в городе, пик ${maxPm25.toFixed(1)} мкг/м³${timeMatch ? `, ${timeMatch[1]}` : ''})`;
+        } else if (stations >= 2) {
+          detail = ` (${pluralSensors(stations)}${timeMatch ? `, обновлено в ${timeMatch[1]}` : ''})`;
+        } else if (timeMatch) {
+          detail = `, обновлено в ${timeMatch[1]}`;
+        }
+      } else {
+        if (stations >= 2 && maxAqi !== null && (maxAqi >= aqi + 25 || (maxAqi >= 100 && maxAqi > aqi))) {
+          detail = ` (${pluralStations(stations)}, пик AQI ${maxAqi}${maxStation ? ` — ${maxStation}` : ''}${timeMatch ? `, ${timeMatch[1]}` : ''})`;
+        } else if (stations >= 2) {
+          detail = ` (${pluralStations(stations)}${timeMatch ? `, обновлено в ${timeMatch[1]}` : ''})`;
+        } else if (timeMatch) {
+          detail = `, обновлено в ${timeMatch[1]}`;
+        }
       }
 
       statusEl.textContent = pm25 !== null

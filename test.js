@@ -588,6 +588,32 @@ test('API /api/aqi: корректно рассчитывает US AQI по EPA 
   assert.equal(scResult.current.max_pm2_5, 50.0);
   assert.equal(scResult.current.us_aqi, 99);
   assert.equal(scResult.current.time, '2026-11-27T03:45');
+
+  const nowMs = Date.parse('2026-11-26T22:00:00Z');
+  const waqiResult = await aqiApi.getBishkekAqi({
+    waqiToken: 'demo-test-token',
+    nowMs,
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        status: 'ok',
+        data: [
+          { uid: -1, aqi: '11', station: { name: 'Юнусалиева', time: '2026-11-26T21:48:00Z' } },
+          { uid: -2, aqi: '-', station: { name: 'Офлайн', time: '2026-11-26T21:49:00Z' } },
+          { uid: -3, aqi: '19', station: { name: 'Кара-Балтинская', time: '2026-11-26T21:50:00Z' } },
+          { uid: -4, aqi: '9', station: { name: 'Герцена', time: '2026-11-26T21:45:00Z' } },
+          { uid: 11403, aqi: '80', station: { name: 'Stale 2025 Embassy', time: '2025-03-04T10:00:00Z' } }
+        ]
+      })
+    })
+  });
+  assert.equal(waqiResult.ok, true);
+  assert.equal(waqiResult.source, 'WAQI');
+  assert.equal(waqiResult.stationCount, 3, 'Должен отбрасывать офлайн (-) и устаревшие станции старше 6 ч');
+  assert.equal(waqiResult.current.us_aqi, 11);
+  assert.equal(waqiResult.current.max_us_aqi, 19);
+  assert.equal(waqiResult.current.max_station, 'Кара-Балтинская');
+  assert.equal(waqiResult.current.time, '2026-11-27T03:50');
 });
 
 test('E2E в реальном браузере Chrome: референсная навигация, урезанные секции, 3-шаговый квиз, модалка, корзина, мобильная панель и проверка /saved-full/', async (t) => {
