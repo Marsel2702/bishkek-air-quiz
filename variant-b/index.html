@@ -7,7 +7,7 @@
   <title>AERA Бишкек — Очистители воздуха с фильтром HEPA H13</title>
   <meta
     name="description"
-    content="Очистители воздуха AERA Compact, AERA Sense и AERA Pro X в Бишкеке. Фильтр HEPA H13 и сотовый уголь. Бесплатная доставка в день заказа, оплата после проверки."
+    content="Очистители воздуха AERA Compact, AERA Sense и AERA Pro X в Бишкеке. Фильтр HEPA H13 и сотовый уголь. Бесплатная доставка в день заказа, гарантия 12 месяцев."
   />
   <meta name="theme-color" content="#17603A" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
@@ -49,14 +49,17 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="#top" class="brand">
-        <span class="brand-name">AERA</span>
-        <span class="brand-city">Бишкек</span>
+        <img src="/assets/avatar-mark.svg" alt="" width="34" height="34" class="brand-avatar" />
+        <span class="brand-text">
+          <span class="brand-name">AERA</span>
+          <span class="brand-city">Бишкек</span>
+        </span>
       </a>
 
       <nav class="site-nav" aria-label="Основная навигация">
         <a href="#vb-models-section">Модели</a>
         <a href="#pick">Подбор</a>
-        <a href="#delivery">Доставка и оплата</a>
+        <a href="#delivery">Доставка и гарантия</a>
         <a href="#faq">Вопросы</a>
       </nav>
 
@@ -85,9 +88,13 @@
       <div class="container">
         <div class="hero-grid">
           <div class="hero-content">
+            <p class="hero-eyebrow">
+              <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+              <span>Бишкек, HEPA H13 и угольный фильтр</span>
+            </p>
             <h1>Очистители воздуха с фильтром HEPA H13 для квартиры в Бишкеке</h1>
             <p class="hero-lead">
-              Задерживают мелкую пыль PM2.5, пыльцу и запах печного дыма. Привезём по Бишкеку в день заказа, платите курьеру после проверки.
+              Задерживают мелкую пыль PM2.5, пыльцу и запах печного дыма. Привезём по Бишкеку в день заказа.
             </p>
 
             <div class="cta-row">
@@ -106,10 +113,6 @@
             <p id="vb-price-range" class="price-note">Цены от 3 990 до 7 290 сом</p>
 
             <dl class="hero-facts">
-              <div>
-                <dt>Оплата после проверки</dt>
-                <dd>Наличными, MBank, Optima или Элкарт QR, когда прибор включён при вас</dd>
-              </div>
               <div>
                 <dt>Доставка по Бишкеку</dt>
                 <dd>Бесплатно, в день заказа</dd>
@@ -143,7 +146,7 @@
           </div>
           <span class="aqi-source">
             Данные
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+            <a id="vb-aqi-source-link" href="https://maps.sensor.community/#12/42.8746/74.5698" target="_blank" rel="noopener noreferrer">Sensor.Community</a>
             и
             <a href="https://www.iqair.com/kyrgyzstan/bishkek" target="_blank" rel="noopener noreferrer">IQAir</a>
           </span>
@@ -177,75 +180,77 @@
               <div id="vb-progress"></div>
             </div>
 
-            <fieldset class="step" data-step="1">
-              <legend>Какая площадь вашей комнаты?</legend>
-              <div class="options">
-                <label class="option">
-                  <input type="radio" name="vb-area" value="compact" />
-                  <span class="option-thumb">
-                    <picture>
-                      <source type="image/webp" srcset="/assets/aera-compact-main.webp" />
-                      <img src="/assets/aera-compact-main.png" alt="" loading="lazy" decoding="async" />
-                    </picture>
-                  </span>
-                  <span class="option-text">До 25 м² — спальня, детская</span>
-                </label>
+            <div class="quiz-steps">
+              <fieldset class="step" data-step="1">
+                <legend>Какая площадь вашей комнаты?</legend>
+                <div class="options">
+                  <label class="option">
+                    <input type="radio" name="vb-area" value="compact" />
+                    <span class="option-thumb">
+                      <picture>
+                        <source type="image/webp" srcset="/assets/aera-compact-main.webp" />
+                        <img src="/assets/aera-compact-main.png" alt="" loading="lazy" decoding="async" />
+                      </picture>
+                    </span>
+                    <span class="option-text">До 25 м² — спальня, детская</span>
+                  </label>
 
-                <label class="option">
-                  <input type="radio" name="vb-area" value="sense" checked />
-                  <span class="option-thumb">
-                    <picture>
-                      <source type="image/webp" srcset="/assets/aera-sense-main.webp" />
-                      <img src="/assets/aera-sense-main.png" alt="" loading="lazy" decoding="async" />
-                    </picture>
-                  </span>
-                  <span class="option-text">25–30 м² — гостиная</span>
-                </label>
+                  <label class="option">
+                    <input type="radio" name="vb-area" value="sense" checked />
+                    <span class="option-thumb">
+                      <picture>
+                        <source type="image/webp" srcset="/assets/aera-sense-main.webp" />
+                        <img src="/assets/aera-sense-main.png" alt="" loading="lazy" decoding="async" />
+                      </picture>
+                    </span>
+                    <span class="option-text">25–30 м² — гостиная</span>
+                  </label>
 
-                <label class="option">
-                  <input type="radio" name="vb-area" value="prox" />
-                  <span class="option-thumb">
-                    <picture>
-                      <source type="image/webp" srcset="/assets/aera-prox-main.webp" />
-                      <img src="/assets/aera-prox-main.png" alt="" loading="lazy" decoding="async" />
-                    </picture>
-                  </span>
-                  <span class="option-text">30–50 м² — зал, студия, дом</span>
-                </label>
-              </div>
-            </fieldset>
+                  <label class="option">
+                    <input type="radio" name="vb-area" value="prox" />
+                    <span class="option-thumb">
+                      <picture>
+                        <source type="image/webp" srcset="/assets/aera-prox-main.webp" />
+                        <img src="/assets/aera-prox-main.png" alt="" loading="lazy" decoding="async" />
+                      </picture>
+                    </span>
+                    <span class="option-text">30–50 м² — зал, студия, дом</span>
+                  </label>
+                </div>
+              </fieldset>
 
-            <fieldset class="step" data-step="2" hidden>
-              <legend>Что важнее в работе?</legend>
-              <div class="options">
-                <label class="option">
-                  <input type="radio" name="vb-priority" value="bedroom" />
-                  <span class="option-text">Простое управление и небольшой размер</span>
-                </label>
-                <label class="option">
-                  <input type="radio" name="vb-priority" value="smog_auto" checked />
-                  <span class="option-text">Автоматическая работа по датчику PM2.5</span>
-                </label>
-                <label class="option">
-                  <input type="radio" name="vb-priority" value="max_360" />
-                  <span class="option-text">Максимальная производительность</span>
-                </label>
-              </div>
-            </fieldset>
+              <fieldset class="step" data-step="2" hidden>
+                <legend>Что важнее в работе?</legend>
+                <div class="options">
+                  <label class="option">
+                    <input type="radio" name="vb-priority" value="bedroom" />
+                    <span class="option-text">Простое управление и небольшой размер</span>
+                  </label>
+                  <label class="option">
+                    <input type="radio" name="vb-priority" value="smog_auto" checked />
+                    <span class="option-text">Автоматическая работа по датчику PM2.5</span>
+                  </label>
+                  <label class="option">
+                    <input type="radio" name="vb-priority" value="max_360" />
+                    <span class="option-text">Максимальная производительность</span>
+                  </label>
+                </div>
+              </fieldset>
 
-            <fieldset class="step" data-step="3" hidden>
-              <legend>Какая комплектация нужна?</legend>
-              <div class="options">
-                <label class="option">
-                  <input type="radio" name="vb-package" value="base" />
-                  <span class="option-text">Базовый: прибор, фильтр и пульт</span>
-                </label>
-                <label class="option">
-                  <input type="radio" name="vb-package" value="plus" checked />
-                  <span class="option-text">С запасным фильтром на следующий сезон, +450 сом</span>
-                </label>
-              </div>
-            </fieldset>
+              <fieldset class="step" data-step="3" hidden>
+                <legend>Какая комплектация нужна?</legend>
+                <div class="options">
+                  <label class="option">
+                    <input type="radio" name="vb-package" value="base" />
+                    <span class="option-text">Базовый: прибор, фильтр и пульт</span>
+                  </label>
+                  <label class="option">
+                    <input type="radio" name="vb-package" value="plus" checked />
+                    <span class="option-text">С запасным фильтром на следующий сезон, +450 сом</span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
 
             <div class="quiz-nav">
               <button type="button" id="vb-prev" class="btn-outline" hidden>Назад</button>
@@ -282,7 +287,7 @@
     <section id="delivery" class="section section--surface">
       <div class="container">
         <div class="section-head">
-          <h2>Доставка, оплата и гарантия</h2>
+          <h2>Доставка и гарантия</h2>
         </div>
 
         <div class="delivery-grid">
@@ -294,10 +299,6 @@
             <div>
               <dt>Другие города Кыргызстана</dt>
               <dd>Отправляем по договорённости. Стоимость и срок подскажем в WhatsApp.</dd>
-            </div>
-            <div>
-              <dt>Оплата</dt>
-              <dd>Только после проверки: курьер распаковывает и включает очиститель при вас. Наличные, MBank, Optima Pay или Элкарт QR.</dd>
             </div>
             <div>
               <dt>Гарантия</dt>
@@ -323,19 +324,49 @@
             </div>
 
             <div class="contact-box">
-              <h3>Связаться с нами</h3>
+              <div class="contact-brand">
+                <img
+                  src="/assets/instagram-avatar-green.png"
+                  alt="AERA Бишкек"
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  decoding="async"
+                  class="contact-avatar"
+                />
+                <div class="contact-brand-meta">
+                  <h3>AERA Бишкек</h3>
+                  <span>Связаться с нами</span>
+                </div>
+              </div>
               <a href="tel:+996706152244" data-contact-phone class="contact-phone">+996 (706) 15-22-44</a>
               <p class="contact-hours">Ежедневно 09:00–21:00</p>
-              <a
-                href="https://wa.me/996706152244"
-                data-contact-whatsapp
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-outline"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">chat</span>
-                <span>Написать в WhatsApp</span>
-              </a>
+              <div class="contact-actions">
+                <a
+                  href="https://wa.me/996706152244"
+                  data-contact-whatsapp
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-outline"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">chat</span>
+                  <span>Написать в WhatsApp</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/aera.kg/"
+                  data-contact-instagram
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-outline"
+                >
+                  <svg class="ig-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  </svg>
+                  <span>Instagram <span data-instagram-label>@aera.kg</span></span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -406,8 +437,19 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <strong>AERA Бишкек</strong>
+      <span class="footer-brand">
+        <img src="/assets/avatar-mark.svg" alt="" width="26" height="26" loading="lazy" decoding="async" class="footer-avatar" />
+        <strong>AERA Бишкек</strong>
+      </span>
       <a href="tel:+996706152244" data-contact-phone>+996 (706) 15-22-44</a>
+      <a href="https://www.instagram.com/aera.kg/" data-contact-instagram target="_blank" rel="noopener noreferrer" class="footer-ig">
+        <svg class="ig-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+        <span data-instagram-label>@aera.kg</span>
+      </a>
       <span>Ежедневно 09:00–21:00</span>
       <span>© 2026 AERA Bishkek</span>
     </div>
@@ -490,7 +532,7 @@
 
             <div class="dialog-form-actions">
               <button type="submit" id="vb-p-submit" class="btn-primary">Заказать за 4 990 сом</button>
-              <p class="form-note">Оплата курьеру после проверки. Мы позвоним для подтверждения.</p>
+              <p class="form-note">Мы позвоним для подтверждения заказа.</p>
               <button type="button" id="vb-p-add" class="btn-outline">Добавить в корзину</button>
             </div>
           </form>
@@ -555,7 +597,7 @@
           </div>
 
           <button type="submit" id="vb-cart-submit" class="btn-primary">Оформить заказ на 0 сом</button>
-          <p class="form-note">Оплата курьеру после проверки. Мы позвоним для подтверждения.</p>
+          <p class="form-note">Мы позвоним для подтверждения заказа.</p>
         </form>
       </div>
 

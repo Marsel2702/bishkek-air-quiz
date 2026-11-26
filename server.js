@@ -62,12 +62,13 @@ const server = http.createServer((req, res) => {
     safeRelPath = '/index.html';
   }
 
-  // Локальная эмуляция Vercel-функции заказа
-  if (safeRelPath === '/api/order') {
+  // Локальная эмуляция Vercel-функций (/api/order и /api/aqi)
+  if (safeRelPath === '/api/order' || safeRelPath === '/api/aqi') {
+    const fnPath = safeRelPath === '/api/order' ? './api/order.js' : './api/aqi.js';
     Promise.resolve()
-      .then(() => require('./api/order.js')(req, res))
+      .then(() => require(fnPath)(req, res))
       .catch((err) => {
-        console.error('[server] /api/order failed:', err);
+        console.error(`[server] ${safeRelPath} failed:`, err);
         if (!res.headersSent) {
           res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
         }

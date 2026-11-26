@@ -193,7 +193,7 @@
   function buildWhatsAppOrderText({ modelAndPackage, totalAmount, paymentMethod, phone }) {
     const cleanModelPkg = (modelAndPackage || 'AERA Sense (Комплект «Базовый»)').trim();
     const cleanAmount = Number(totalAmount) || 0;
-    const cleanPayment = (paymentMethod || 'При получении').trim();
+    const cleanPayment = (paymentMethod || 'Предоплата').trim();
     const cleanPhone = (phone || '').trim();
 
     return `Здравствуйте, AERA! Хочу заказать: ${cleanModelPkg} на сумму ${cleanAmount} сом. Способ оплаты: ${cleanPayment}. Мой номер: ${cleanPhone}.`;
@@ -864,6 +864,8 @@
       const phoneHref = contacts.phoneHref || 'tel:+996706152244';
       const phoneDisplay = contacts.phoneDisplay || '+996 (706) 15-22-44';
       const whatsappHref = contacts.whatsappHref || buildQuickWhatsAppChatUrl();
+      const instagramHref = typeof contacts.instagramHref === 'string' ? contacts.instagramHref.trim() : '';
+      const instagramHandle = typeof contacts.instagramHandle === 'string' ? contacts.instagramHandle.trim() : '';
 
       doc.querySelectorAll('[data-contact-phone]').forEach((el) => {
         el.setAttribute('href', phoneHref);
@@ -874,6 +876,19 @@
 
       doc.querySelectorAll('[data-contact-whatsapp]').forEach((el) => {
         el.setAttribute('href', whatsappHref);
+      });
+
+      doc.querySelectorAll('[data-contact-instagram]').forEach((el) => {
+        if (instagramHref) {
+          el.setAttribute('href', instagramHref);
+          el.hidden = false;
+          const label = el.querySelector('[data-instagram-label]');
+          if (label && instagramHandle) {
+            label.textContent = instagramHandle.startsWith('@') ? instagramHandle : `@${instagramHandle}`;
+          }
+        } else {
+          el.hidden = true;
+        }
       });
     }
 
@@ -887,8 +902,96 @@
       el.textContent = `Цены от ${formatNumberOnly(minPrice)} до ${formatPrice(maxPrice)}`;
     }
 
+  const AQI_ENDPOINT = siteConfig.AQI_ENDPOINT || '/api/aqi';
+  const SENSOR_COMMUNITY_BISHKEK_URL =
+    'https://data.sensor.community/airrohr/v1/filter/area=42.8746,74.5698,15';
   const OPEN_METEO_BISHKEK_URL =
     'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=42.8746&longitude=74.5698&current=pm2_5,pm10,us_aqi&timezone=Asia%2FBishkek';
+
+  const EPA_PM25_BREAKPOINTS = [
+    [0.0, 9.0, 0, 50],
+    [9.1, 35.4, 51, 100],
+    [35.5, 55.4, 101, 150],
+    [55.5, 125.4, 151, 200],
+    [125.5, 225.4, 201, 300],
+    [225.5, 325.4, 301, 400],
+    [325.5, 500.4, 401, 500]
+  ];
+
+  function pm25ToUsAqi(pm25) {
+    const c = Math.floor(Math.max(0, Number(pm25) || 0) * 10) / 10;
+    for (const [bLo, bHi, iLo, iHi] of EPA_PM25_BREAKPOINTS) {
+      if (c <= bHi) {
+        return Math.round(((iHi - iLo) / (bHi - bLo)) * (c - bLo) + iLo);
+      }
+    }
+    return 500;
+  }
+
+  function toBishkekIsoTime(dateInput) {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return null;
+    const shifted = new Date(d.getTime() + 6 * 3600 * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return (
+      `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}` +
+      `T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`
+    );
+  }
+
+  function parseSensorCommunityRows(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const latestBySensor = new Map();
+    for (const row of rows) {
+      if (!row || !row.sensor || !row.location || Number(row.location.indoor) !== 0) continue;
+      const vals = Array.isArray(row.sensordatavalues) ? row.sensordatavalues : [];
+      const p2Obj = vals.find((v) => v && v.value_type === 'P2');
+      const p1Obj = vals.find((v) => v && v.value_type === 'P1');
+      if (!p2Obj) continue;
+      const pm25 = Number(p2Obj.value);
+      if (!Number.isFinite(pm25) || pm25 < 0 || pm25 > 900) continue;
+      const pm10 = p1Obj && Number.isFinite(Number(p1Obj.value)) ? Number(p1Obj.value) : null;
+      const tsMs = Date.parse(String(row.timestamp || '').replace(' ', 'T') + 'Z') || 0;
+      const prev = latestBySensor.get(row.sensor.id);
+      if (!prev || tsMs >= prev.tsMs) {
+        latestBySensor.set(row.sensor.id, { pm25, pm10, tsMs });
+      }
+    }
+    const readings = Array.from(latestBySensor.values());
+    if (!readings.length) return null;
+
+    const pm25List = readings.map((r) => r.pm25).sort((a, b) => a - b);
+    const pm10List = readings.map((r) => r.pm10).filter((v) => v !== null);
+    const avgPm25 = pm25List.reduce((acc, v) => acc + v, 0) / pm25List.length;
+    const maxPm25 = pm25List[pm25List.length - 1];
+    const minPm25 = pm25List[0];
+    const avgPm10 = pm10List.length ? pm10List.reduce((acc, v) => acc + v, 0) / pm10List.length : null;
+    const newestTs = Math.max(...readings.map((r) => r.tsMs).filter(Boolean));
+
+    return {
+      source: 'Sensor.Community',
+      sourceUrl: 'https://maps.sensor.community/#12/42.8746/74.5698',
+      stationCount: readings.length,
+      current: {
+        us_aqi: pm25ToUsAqi(avgPm25),
+        pm2_5: Number(avgPm25.toFixed(1)),
+        pm10: avgPm10 !== null ? Number(avgPm10.toFixed(1)) : null,
+        min_pm2_5: Number(minPm25.toFixed(1)),
+        max_pm2_5: Number(maxPm25.toFixed(1)),
+        max_us_aqi: pm25ToUsAqi(maxPm25),
+        time: newestTs ? toBishkekIsoTime(new Date(newestTs)) : toBishkekIsoTime(new Date())
+      }
+    };
+  }
+
+  function pluralSensors(n) {
+    const mod100 = n % 100;
+    const mod10 = n % 10;
+    if (mod100 >= 11 && mod100 <= 14) return `${n} датчиков`;
+    if (mod10 === 1) return `${n} датчик`;
+    if (mod10 >= 2 && mod10 <= 4) return `${n} датчика`;
+    return `${n} датчиков`;
+  }
 
   function classifyUsAqi(aqi) {
     const val = Number(aqi);
@@ -948,9 +1051,50 @@
         .join('');
     }
 
+    function renderAqiPayload(payload, statusEl, levelEl, sourceLinkEl) {
+      const cur = payload && payload.current ? payload.current : null;
+      if (!cur || !Number.isFinite(Number(cur.us_aqi))) return null;
+
+      const aqi = Math.round(Number(cur.us_aqi));
+      const hasPm25 = cur.pm2_5 !== null && cur.pm2_5 !== undefined && Number.isFinite(Number(cur.pm2_5));
+      const pm25Num = hasPm25 ? Number(cur.pm2_5) : null;
+      const pm25 = pm25Num !== null ? pm25Num.toFixed(1) : null;
+      const maxPm25 = Number.isFinite(Number(cur.max_pm2_5)) ? Number(cur.max_pm2_5) : null;
+      const stations = Number(payload.stationCount) || 0;
+      const timeMatch = typeof cur.time === 'string' ? cur.time.match(/T(\d{2}:\d{2})/) : null;
+
+      let detail = '';
+      if (stations >= 2 && maxPm25 !== null && pm25Num !== null && maxPm25 >= pm25Num * 1.6) {
+        detail = ` (${pluralSensors(stations)} в городе, пик ${maxPm25.toFixed(1)} мкг/м³${timeMatch ? `, ${timeMatch[1]}` : ''})`;
+      } else if (stations >= 2) {
+        detail = ` (${pluralSensors(stations)}${timeMatch ? `, обновлено в ${timeMatch[1]}` : ''})`;
+      } else if (timeMatch) {
+        detail = `, обновлено в ${timeMatch[1]}`;
+      }
+
+      statusEl.textContent = pm25 !== null
+        ? `Бишкек сейчас: AQI ${aqi}, PM2.5 — ${pm25} мкг/м³${detail}`
+        : `Бишкек сейчас: AQI ${aqi}${detail}`;
+
+      const cls = classifyUsAqi(aqi);
+      if (levelEl && cls) {
+        levelEl.textContent = cls.label;
+        levelEl.className = `aqi-level ${cls.mod}`;
+        levelEl.hidden = false;
+      }
+
+      if (sourceLinkEl && payload.source && payload.sourceUrl) {
+        sourceLinkEl.textContent = payload.source;
+        sourceLinkEl.setAttribute('href', payload.sourceUrl);
+      }
+
+      return cur;
+    }
+
     async function fetchLiveAirQuality(fetchImpl) {
       const statusEl = doc.getElementById('vb-aqi-status');
       const levelEl = doc.getElementById('vb-aqi-level');
+      const sourceLinkEl = doc.getElementById('vb-aqi-source-link');
       if (!statusEl) return null;
 
       const fn = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
@@ -960,47 +1104,124 @@
         return null;
       }
 
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
+      const fetchJson = async (url, timeoutMs) => {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        try {
+          const res = await fn(url, controller ? { signal: controller.signal } : {});
+          if (!res || !res.ok) throw new Error('AQI HTTP error');
+          return await res.json();
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      };
 
       try {
-        const res = await fn(OPEN_METEO_BISHKEK_URL, controller ? { signal: controller.signal } : {});
-        if (!res || !res.ok) throw new Error('AQI HTTP error');
-        const data = await res.json();
-        const cur = data && data.current ? data.current : null;
-        if (!cur || !Number.isFinite(Number(cur.us_aqi))) throw new Error('AQI payload invalid');
-
-        const aqi = Math.round(Number(cur.us_aqi));
-        const pm25 = Number.isFinite(Number(cur.pm2_5)) ? Number(cur.pm2_5).toFixed(1) : null;
-        const timeMatch = typeof cur.time === 'string' ? cur.time.match(/T(\d{2}:\d{2})/) : null;
-        const timeStr = timeMatch ? `, обновлено в ${timeMatch[1]}` : '';
-
-        statusEl.textContent = pm25 !== null
-          ? `Бишкек сейчас: AQI ${aqi}, PM2.5 — ${pm25} мкг/м³${timeStr}`
-          : `Бишкек сейчас: AQI ${aqi}${timeStr}`;
-
-        const cls = classifyUsAqi(aqi);
-        if (levelEl && cls) {
-          levelEl.textContent = cls.label;
-          levelEl.className = `aqi-level ${cls.mod}`;
-          levelEl.hidden = false;
+        if (fetchImpl) {
+          const raw = await fetchJson(AQI_ENDPOINT, 6000);
+          const payload = Array.isArray(raw) ? parseSensorCommunityRows(raw) : raw;
+          const rendered = renderAqiPayload(payload, statusEl, levelEl, sourceLinkEl);
+          if (!rendered) throw new Error('AQI payload invalid');
+          return rendered;
         }
-        return cur;
+
+        const attempts = [
+          async () => await fetchJson(AQI_ENDPOINT, 4500),
+          async () => parseSensorCommunityRows(await fetchJson(SENSOR_COMMUNITY_BISHKEK_URL, 6000)),
+          async () => {
+            const raw = await fetchJson(OPEN_METEO_BISHKEK_URL, 5500);
+            return raw && raw.current
+              ? { source: 'Open-Meteo', sourceUrl: 'https://open-meteo.com/', stationCount: 0, current: raw.current }
+              : null;
+          }
+        ];
+
+        for (const attempt of attempts) {
+          try {
+            const payload = await attempt();
+            const rendered = renderAqiPayload(payload, statusEl, levelEl, sourceLinkEl);
+            if (rendered) return rendered;
+          } catch (_attemptErr) {
+            // Переходим к следующему источнику замеров
+          }
+        }
+
+        throw new Error('AQI sources unavailable');
       } catch (_err) {
-        statusEl.textContent = 'Уровень загрязнения в Бишкеке меняется каждый час, актуальные замеры смотрите на IQAir и Open-Meteo';
+        statusEl.textContent =
+          'Уровень загрязнения в Бишкеке меняется каждый час, актуальные замеры смотрите на Sensor.Community и IQAir';
         if (levelEl) levelEl.hidden = true;
         return null;
-      } finally {
-        if (timer) clearTimeout(timer);
       }
     }
 
-    function renderQuiz() {
+    let cachedDiscreteDisplaySupport = null;
+    function canTransitionDisplay() {
+      if (cachedDiscreteDisplaySupport !== null) return cachedDiscreteDisplaySupport;
+      if (typeof window === 'undefined' || !doc.body) return false;
+      if (!window.CSS || !window.CSS.supports || !window.CSS.supports('transition-behavior', 'allow-discrete')) {
+        cachedDiscreteDisplaySupport = false;
+        return false;
+      }
+      const probe = doc.createElement('div');
+      probe.style.cssText =
+        'position:fixed;visibility:hidden;pointer-events:none;display:block;transition:display 10ms;transition-behavior:allow-discrete';
+      doc.body.appendChild(probe);
+      void probe.offsetHeight;
+      probe.style.display = 'none';
+      cachedDiscreteDisplaySupport = window.getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return cachedDiscreteDisplaySupport;
+    }
+
+    let quizRenderToken = 0;
+    let quizAdvanceTimer = null;
+    let prevQuizModelKey = '';
+
+    function setStepVisibility(fs, shouldShow, token, immediate) {
+      if (!fs) return;
+      if (shouldShow) {
+        fs.removeAttribute('data-closing');
+        fs.hidden = false;
+        return;
+      }
+      if (fs.hidden && !fs.hasAttribute('data-closing')) return;
+      if (immediate || canTransitionDisplay()) {
+        fs.removeAttribute('data-closing');
+        fs.hidden = true;
+        return;
+      }
+      fs.setAttribute('data-closing', '');
+      const anims = typeof fs.getAnimations === 'function' ? fs.getAnimations() : [];
+      const done =
+        anims.length > 0
+          ? Promise.race([
+              Promise.allSettled(anims.map((a) => a.finished)),
+              new Promise((resolve) => setTimeout(resolve, 220))
+            ])
+          : Promise.resolve();
+      done.then(() => {
+        if (token !== quizRenderToken || !fs.hasAttribute('data-closing')) return;
+        fs.removeAttribute('data-closing');
+        fs.hidden = true;
+      });
+    }
+
+    function animateResultPanel() {
+      const panel = doc.getElementById('vb-result');
+      if (!panel) return;
+      panel.classList.add('is-entering');
+      void panel.offsetHeight;
+      panel.classList.remove('is-entering');
+    }
+
+    function renderQuiz(opts = {}) {
       const model = getModelById(quizState.modelId);
       if (!model) return;
 
       const step = Math.max(1, Math.min(3, Number(quizState.step) || 1));
       const pkg = model.packages?.[quizState.packageId] || model.packages?.plus || model.packages?.base;
+      const token = ++quizRenderToken;
 
       const stepLabel = doc.getElementById('vb-step-label');
       if (stepLabel) stepLabel.textContent = `Вопрос ${step} из 3`;
@@ -1012,7 +1233,7 @@
 
       [1, 2, 3].forEach((n) => {
         const fs = doc.querySelector(`fieldset.step[data-step="${n}"]`);
-        if (fs) fs.hidden = n !== step;
+        setStepVisibility(fs, n === step, token, Boolean(opts.immediate));
       });
 
       const prevBtn = doc.getElementById('vb-prev');
@@ -1046,6 +1267,12 @@
       if (titleEl) titleEl.textContent = `${model.name} (${model.sku})`;
       if (areaEl) areaEl.textContent = `${model.specs?.area || ''}, ${model.cadr} м³/ч`;
       if (priceEl && pkg) priceEl.textContent = formatPrice(pkg.price);
+
+      const nextModelKey = `${model.id}__${pkg ? pkg.id : ''}`;
+      if (opts.animateResult && prevQuizModelKey && prevQuizModelKey !== nextModelKey) {
+        animateResultPanel();
+      }
+      prevQuizModelKey = nextModelKey;
     }
 
     function renderProductDialog() {
@@ -1338,7 +1565,36 @@
         }
       });
 
-      // Квиз на 3 вопроса
+      // Квиз на 3 вопроса с плавным переходом шагов
+      let lastTrustedQuizGestureAt = 0;
+      const quizPanelEl = doc.querySelector('.quiz-panel');
+      if (quizPanelEl) {
+        const markTrustedGesture = (event) => {
+          if (event && event.isTrusted) {
+            lastTrustedQuizGestureAt = Date.now();
+          }
+        };
+        quizPanelEl.addEventListener('pointerdown', markTrustedGesture);
+        quizPanelEl.addEventListener('keydown', markTrustedGesture);
+      }
+
+      const isHumanQuizGesture = () => Date.now() - lastTrustedQuizGestureAt < 650;
+
+      const scheduleStepAdvance = (nextStep, isHuman) => {
+        clearTimeout(quizAdvanceTimer);
+        if (isHuman) {
+          renderQuiz({ animateResult: true });
+          quizAdvanceTimer = setTimeout(() => {
+            quizAdvanceTimer = null;
+            quizState.step = nextStep;
+            renderQuiz();
+          }, 170);
+        } else {
+          quizState.step = nextStep;
+          renderQuiz({ immediate: true });
+        }
+      };
+
       doc.querySelectorAll('input[name="vb-area"]').forEach((input) => {
         const applyArea = () => {
           const areaId = input.value;
@@ -1352,8 +1608,7 @@
             quizState.modelId = rec.id;
             quizState.priorityId = rec.priorityId;
           }
-          quizState.step = 2;
-          renderQuiz();
+          scheduleStepAdvance(2, isHumanQuizGesture());
         };
         input.addEventListener('change', applyArea);
         input.addEventListener('click', () => {
@@ -1375,8 +1630,7 @@
           if (rec) {
             quizState.modelId = rec.id;
           }
-          quizState.step = 3;
-          renderQuiz();
+          scheduleStepAdvance(3, isHumanQuizGesture());
         };
         input.addEventListener('change', applyPriority);
         input.addEventListener('click', () => {
@@ -1388,18 +1642,21 @@
 
       doc.querySelectorAll('input[name="vb-package"]').forEach((input) => {
         input.addEventListener('change', () => {
+          clearTimeout(quizAdvanceTimer);
           quizState.packageId = input.value === 'base' ? 'base' : 'plus';
           quizState.step = 3;
-          renderQuiz();
+          renderQuiz({ animateResult: isHumanQuizGesture() });
         });
       });
 
       doc.getElementById('vb-prev')?.addEventListener('click', () => {
+        clearTimeout(quizAdvanceTimer);
         quizState.step = Math.max(1, quizState.step - 1);
         renderQuiz();
       });
 
       doc.getElementById('vb-next')?.addEventListener('click', () => {
+        clearTimeout(quizAdvanceTimer);
         quizState.step = Math.min(3, quizState.step + 1);
         renderQuiz();
       });
@@ -1469,7 +1726,7 @@
             modelName: model.name,
             packageName: pkgLabel,
             modelAndPackage: `${model.name} (комплект «${pkgLabel}»)`,
-            paymentMethod: 'Оплата курьеру после проверки',
+            paymentMethod: 'Предоплата',
             totalAmount: pkg.price
           });
 
@@ -1562,7 +1819,7 @@
             modelName: summary.modelName,
             packageName: summary.packageName,
             modelAndPackage: summary.modelAndPackage,
-            paymentMethod: 'Оплата курьеру после проверки',
+            paymentMethod: 'Предоплата',
             totalAmount: state.totalAmount
           });
 

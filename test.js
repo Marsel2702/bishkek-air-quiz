@@ -89,6 +89,8 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.ok(siteConfig.contacts, 'В siteConfig должен быть единый объект contacts');
   assert.equal(siteConfig.contacts.phoneHref, 'tel:+996706152244');
   assert.equal(siteConfig.contacts.phoneDisplay, '+996 (706) 15-22-44');
+  assert.equal(siteConfig.contacts.instagramHandle, '@aera.kg');
+  assert.equal(siteConfig.contacts.instagramHref, 'https://www.instagram.com/aera.kg/');
   assert.equal(siteConfig.PHONE_HREF, siteConfig.contacts.phoneHref);
   assert.equal(siteConfig.PHONE_DISPLAY, siteConfig.contacts.phoneDisplay);
   assert.equal(siteConfig.WHATSAPP_HREF, siteConfig.contacts.whatsappHref);
@@ -158,6 +160,13 @@ test('Шаг 3: В корневом проекте (Вариант B в прод
   assert.match(indexHtml, /id="faq"/);
   assert.match(indexHtml, /1691984986055576/);
   assert.match(indexHtml, /996706152244/);
+  assert.equal(/после проверки/i.test(indexHtml), false, 'В index.html не должно быть строк про оплату после проверки');
+  assert.equal(/после проверки/i.test(quizHtml), false, 'В quiz.html не должно быть строк про оплату после проверки');
+  assert.match(indexHtml, /class="brand-avatar"/);
+  assert.match(indexHtml, /class="contact-avatar"/);
+  assert.match(indexHtml, /data-contact-instagram/);
+  assert.match(indexHtml, /class="hero-eyebrow"/);
+  assert.match(indexHtml, /class="quiz-steps"/);
 
   // Проверяем, что полная расширенная версия сохранена целиком в saved-full/
   const savedHtml = fs.readFileSync(path.join(__dirname, 'saved-full/index.html'), 'utf8');
@@ -532,6 +541,55 @@ test('Вариант B: соблюдены правила дизайна и не
   }
 });
 
+test('API /api/aqi: корректно рассчитывает US AQI по EPA 2024 и агрегирует уличные датчики Бишкека', async () => {
+  const aqiApi = require('./api/aqi.js');
+  assert.equal(aqiApi.pm25ToUsAqi(0), 0);
+  assert.equal(aqiApi.pm25ToUsAqi(9.0), 50);
+  assert.equal(aqiApi.pm25ToUsAqi(14.2), 61);
+  assert.equal(aqiApi.pm25ToUsAqi(35.4), 100);
+  assert.equal(aqiApi.pm25ToUsAqi(55.4), 150);
+  assert.equal(aqiApi.pm25ToUsAqi(125.4), 200);
+
+  const mockRows = [
+    {
+      timestamp: '2026-11-26 21:40:00',
+      sensor: { id: 101 },
+      location: { indoor: 0 },
+      sensordatavalues: [{ value_type: 'P2', value: '12.0' }, { value_type: 'P1', value: '20.0' }]
+    },
+    {
+      timestamp: '2026-11-26 21:45:00',
+      sensor: { id: 101 },
+      location: { indoor: 0 },
+      sensordatavalues: [{ value_type: 'P2', value: '20.0' }, { value_type: 'P1', value: '30.0' }]
+    },
+    {
+      timestamp: '2026-11-26 21:44:00',
+      sensor: { id: 202 },
+      location: { indoor: 0 },
+      sensordatavalues: [{ value_type: 'P2', value: '50.0' }, { value_type: 'P1', value: '60.0' }]
+    },
+    {
+      timestamp: '2026-11-26 21:45:00',
+      sensor: { id: 303 },
+      location: { indoor: 1 },
+      sensordatavalues: [{ value_type: 'P2', value: '500.0' }]
+    }
+  ];
+
+  const scResult = await aqiApi.getBishkekAqi({
+    waqiToken: '',
+    fetchImpl: async () => ({ ok: true, json: async () => mockRows })
+  });
+  assert.equal(scResult.ok, true);
+  assert.equal(scResult.source, 'Sensor.Community');
+  assert.equal(scResult.stationCount, 2, 'Должен дедуплицировать по sensor.id и игнорировать indoor=1');
+  assert.equal(scResult.current.pm2_5, 35.0);
+  assert.equal(scResult.current.max_pm2_5, 50.0);
+  assert.equal(scResult.current.us_aqi, 99);
+  assert.equal(scResult.current.time, '2026-11-27T03:45');
+});
+
 test('E2E в реальном браузере Chrome: референсная навигация, урезанные секции, 3-шаговый квиз, модалка, корзина, мобильная панель и проверка /saved-full/', async (t) => {
   const http = require('node:http');
   const { spawn } = require('node:child_process');
@@ -542,9 +600,30 @@ test('E2E в реальном браузере Chrome: референсная н
     return;
   }
 
-  // Запускаем локальный сервер с поддержкой корневой версии и /saved-full/
+  // Запускаем локальный сервер с поддержкой корневой версии, /api/aqi и /saved-full/
   const server = http.createServer((req, res) => {
     const cleanUrl = (req.url || '/').split('?')[0];
+    if (cleanUrl === '/api/aqi') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          source: 'Sensor.Community',
+          sourceUrl: 'https://maps.sensor.community/#12/42.8746/74.5698',
+          stationCount: 4,
+          current: {
+            us_aqi: 74,
+            pm2_5: 21.6,
+            pm10: 34.2,
+            min_pm2_5: 9.4,
+            max_pm2_5: 44.8,
+            max_us_aqi: 124,
+            time: '2026-11-27T09:15'
+          }
+        })
+      );
+      return;
+    }
     let relPath = cleanUrl === '/' ? 'index.html' : decodeURIComponent(cleanUrl).replace(/^\/+/, '');
     let filePath = path.join(__dirname, relPath);
     if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
@@ -737,7 +816,7 @@ test('E2E в реальном браузере Chrome: референсная н
     }
 
     const d = evalResult.result.value;
-    assert.deepEqual(d.navTexts, ['Модели', 'Подбор', 'Доставка и оплата', 'Вопросы']);
+    assert.deepEqual(d.navTexts, ['Модели', 'Подбор', 'Доставка и гарантия', 'Вопросы']);
     assert.equal(d.desktopDocScrollW, d.desktopDocClientW, 'На десктопе 1280px не должно быть горизонтального скролла');
     assert.equal(d.bodyBg, 'rgb(255, 255, 255)');
     assert.deepEqual(d.brokenImages, [], `Все изображения главной должны загрузиться: ${JSON.stringify(d.brokenImages)}`);
@@ -993,7 +1072,7 @@ test('E2E в реальном браузере Chrome: референсная н
       ['track', 'Lead', { value: 5440, currency: 'KGS' }]
     ]);
     assert.equal(vb.tgRequests.length, 2);
-    assert.equal(vb.tgRequests[1].body.payment_method, 'Оплата курьеру после проверки');
+    assert.equal(vb.tgRequests[1].body.payment_method, 'Предоплата');
     assert.equal(vb.openedWa.length, 2);
     assert.ok(vb.openedWa[0].startsWith('https://wa.me/996706152244?text='));
 
