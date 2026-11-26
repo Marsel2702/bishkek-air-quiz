@@ -1017,16 +1017,17 @@
       if (!container) return;
 
       container.innerHTML = (siteConfig.models || [])
-        .map((model) => {
+        .map((model, idx) => {
           const copy = VB_CONTENT[model.id] || {};
           const hitClass = model.isHit ? ' product--hit' : '';
           const modelUrl = `?model=${encodeURIComponent(model.id)}`;
+          const imgAttrs = idx === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
           return `
             <article id="product-${escapeHtml(model.id)}" class="product${hitClass}" data-product="${escapeHtml(model.id)}">
               <div class="product-top">
                 ${model.isHit ? '<p class="product-hit">Хит продаж</p>' : ''}
                 <div class="product-media">
-                  ${pictureHtml(model.image, model.name)}
+                  ${pictureHtml(model.image, model.name, imgAttrs)}
                 </div>
                 <h3><a href="${modelUrl}" class="product-link" data-details="${escapeHtml(model.id)}">${escapeHtml(model.name)}</a></h3>
                 <p class="product-area">${escapeHtml(model.specs?.area || '')}</p>

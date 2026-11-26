@@ -167,6 +167,10 @@ test('Шаг 3: В корневом проекте (Вариант B в прод
   assert.match(indexHtml, /data-contact-instagram/);
   assert.match(indexHtml, /class="hero-eyebrow"/);
   assert.match(indexHtml, /class="quiz-steps"/);
+  assert.match(indexHtml, /class="section section--quiz"/);
+  assert.equal(/class="hero-facts"/.test(indexHtml), false, 'В hero не должно быть блока hero-facts');
+  assert.equal(/class="hero-media"/.test(indexHtml), false, 'В hero не должно быть фото hero-media');
+  assert.equal(/class="delivery-photo"/.test(indexHtml), false, 'В delivery не должно быть отдельного фото очистителя');
 
   // Проверяем, что полная расширенная версия сохранена целиком в saved-full/
   const savedHtml = fs.readFileSync(path.join(__dirname, 'saved-full/index.html'), 'utf8');
@@ -520,7 +524,8 @@ test('Вариант B: соблюдены правила дизайна и не
   assert.match(vbQuizHtml, /noindex/);
   assert.match(vbHtml, /Golos[+ ]Text/);
   assert.match(vbCss, /Golos Text/);
-  assert.match(vbHtml, /fetchpriority="high"/);
+  assert.match(vbCss, /scroll-snap-align:\s*start/);
+  assert.match(vbCss, /100dvh/);
   assert.equal((vbHtml.match(/closedby="any"/g) || []).length, 2);
   assert.equal((vbQuizHtml.match(/closedby="any"/g) || []).length, 2);
   assert.match(vbHtml, /id="vb-mobile-bar"/);

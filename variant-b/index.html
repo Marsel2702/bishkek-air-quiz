@@ -86,57 +86,30 @@
   <main>
     <section id="top" class="hero">
       <div class="container">
-        <div class="hero-grid">
-          <div class="hero-content">
-            <p class="hero-eyebrow">
-              <span class="hero-eyebrow-dot" aria-hidden="true"></span>
-              <span>Бишкек, HEPA H13 и угольный фильтр</span>
-            </p>
-            <h1>Очистители воздуха с фильтром HEPA H13 для квартиры в Бишкеке</h1>
-            <p class="hero-lead">
-              Задерживают мелкую пыль PM2.5, пыльцу и запах печного дыма. Привезём по Бишкеку в день заказа.
-            </p>
+        <div class="hero-content">
+          <p class="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span>Бишкек, HEPA H13 и угольный фильтр</span>
+          </p>
+          <h1>Очистители воздуха с фильтром HEPA H13 для квартиры в Бишкеке</h1>
+          <p class="hero-lead">
+            Задерживают мелкую пыль PM2.5, пыльцу и запах печного дыма. Привезём по Бишкеку в день заказа.
+          </p>
 
-            <div class="cta-row">
-              <a href="#pick" class="btn-primary">Подобрать модель</a>
-              <a
-                href="https://wa.me/996706152244"
-                data-contact-whatsapp
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-outline"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">chat</span>
-                <span>Спросить в WhatsApp</span>
-              </a>
-            </div>
-            <p id="vb-price-range" class="price-note">Цены от 3 990 до 7 290 сом</p>
-
-            <dl class="hero-facts">
-              <div>
-                <dt>Доставка по Бишкеку</dt>
-                <dd>Бесплатно, в день заказа</dd>
-              </div>
-              <div>
-                <dt>Гарантия 12 месяцев</dt>
-                <dd>Сменные фильтры есть на складе в Бишкеке</dd>
-              </div>
-            </dl>
+          <div class="cta-row">
+            <a href="#pick" class="btn-primary">Подобрать модель</a>
+            <a
+              href="https://wa.me/996706152244"
+              data-contact-whatsapp
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-outline"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">chat</span>
+              <span>Спросить в WhatsApp</span>
+            </a>
           </div>
-
-          <div class="hero-media">
-            <picture>
-              <source type="image/webp" srcset="/assets/hero-room.webp" />
-              <img
-                src="/assets/hero-room.png"
-                alt="Очиститель воздуха AERA в гостиной"
-                width="1200"
-                height="896"
-                fetchpriority="high"
-                decoding="async"
-              />
-            </picture>
-          </div>
+          <p id="vb-price-range" class="price-note">Цены от 3 990 до 7 290 сом</p>
         </div>
 
         <div id="vb-aqi-bar" class="aqi-bar" aria-live="polite">
@@ -165,22 +138,20 @@
       </div>
     </section>
 
-    <section id="pick" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>Подбор за три вопроса</h2>
-        </div>
+    <section id="pick" class="section section--quiz" tabindex="-1" aria-labelledby="pick-heading">
+      <div class="container quiz-container">
+        <div class="quiz-shell">
+          <div class="quiz-top">
+            <h2 id="pick-heading">Подбор за три вопроса</h2>
+            <span id="vb-step-label" class="quiz-step-pill">Вопрос 1 из 3</span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            <div id="vb-progress"></div>
+          </div>
 
-        <div class="pick-grid">
-          <div class="quiz-panel">
-            <div class="quiz-progress-head">
-              <span id="vb-step-label">Вопрос 1 из 3</span>
-            </div>
-            <div class="progress-bar" aria-hidden="true">
-              <div id="vb-progress"></div>
-            </div>
-
-            <div class="quiz-steps">
+          <div class="pick-grid">
+            <div class="quiz-panel">
+              <div class="quiz-steps">
               <fieldset class="step" data-step="1">
                 <legend>Какая площадь вашей комнаты?</legend>
                 <div class="options">
@@ -258,28 +229,33 @@
             </div>
           </div>
 
-          <aside id="vb-result" class="result-panel" aria-live="polite">
-            <p class="result-label">Подходящая модель</p>
-            <div class="result-media">
-              <picture>
-                <source id="vb-result-webp" type="image/webp" srcset="/assets/aera-sense-main.webp" />
-                <img
-                  id="vb-result-img"
-                  src="/assets/aera-sense-main.png"
-                  alt="AERA Sense"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-            </div>
-            <h3 id="vb-result-title">AERA Sense (AR-6662)</h3>
-            <p id="vb-result-area" class="result-area">До 30 м², 240 м³/ч</p>
-            <p id="vb-result-price" class="result-price">5 440 сом</p>
-            <div class="result-actions">
-              <button type="button" id="vb-result-order" class="btn-primary">Оформить заказ</button>
-              <button type="button" id="vb-result-cart" class="btn-outline">Добавить в корзину</button>
-            </div>
-          </aside>
+            <aside id="vb-result" class="result-panel" aria-live="polite">
+              <div class="result-head">
+                <div class="result-media">
+                  <picture>
+                    <source id="vb-result-webp" type="image/webp" srcset="/assets/aera-sense-main.webp" />
+                    <img
+                      id="vb-result-img"
+                      src="/assets/aera-sense-main.png"
+                      alt="AERA Sense"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
+                </div>
+                <div class="result-meta">
+                  <p class="result-label">Подходящая модель</p>
+                  <h3 id="vb-result-title">AERA Sense (AR-6662)</h3>
+                  <p id="vb-result-area" class="result-area">До 30 м², 240 м³/ч</p>
+                  <p id="vb-result-price" class="result-price">5 440 сом</p>
+                </div>
+              </div>
+              <div class="result-actions">
+                <button type="button" id="vb-result-order" class="btn-primary">Оформить заказ</button>
+                <button type="button" id="vb-result-cart" class="btn-outline">В корзину</button>
+              </div>
+            </aside>
+          </div>
         </div>
       </div>
     </section>
@@ -311,18 +287,6 @@
           </dl>
 
           <div class="delivery-side">
-            <div class="delivery-photo">
-              <picture>
-                <source type="image/webp" srcset="/assets/aera-sense-smooth.webp" />
-                <img
-                  src="/assets/aera-sense-smooth.png"
-                  alt="Очиститель воздуха AERA Sense с дисплеем PM2.5"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-            </div>
-
             <div class="contact-box">
               <div class="contact-brand">
                 <img
