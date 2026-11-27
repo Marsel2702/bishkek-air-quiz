@@ -460,28 +460,6 @@ a {
   }
 }
 
-.hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #CFE2D6;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--brand);
-}
-
-.hero-eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand);
-  flex-shrink: 0;
-}
-
 .section {
   padding-block: 64px;
 }

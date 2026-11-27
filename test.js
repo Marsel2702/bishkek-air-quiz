@@ -165,9 +165,9 @@ test('Шаг 3: В корневом проекте (Вариант B в прод
   assert.match(indexHtml, /class="brand-avatar"/);
   assert.match(indexHtml, /class="contact-avatar"/);
   assert.match(indexHtml, /data-contact-instagram/);
-  assert.match(indexHtml, /class="hero-eyebrow"/);
   assert.match(indexHtml, /class="quiz-steps"/);
   assert.match(indexHtml, /class="section section--quiz"/);
+  assert.equal(/class="hero-eyebrow"/.test(indexHtml), false, 'В hero не должно быть плашки hero-eyebrow');
   assert.equal(/class="hero-facts"/.test(indexHtml), false, 'В hero не должно быть блока hero-facts');
   assert.equal(/class="hero-media"/.test(indexHtml), false, 'В hero не должно быть фото hero-media');
   assert.equal(/class="delivery-photo"/.test(indexHtml), false, 'В delivery не должно быть отдельного фото очистителя');
