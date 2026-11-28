@@ -283,6 +283,31 @@
     };
   }
 
+  // --- События Google Tag Manager / GA4 (whatsapp_click, quiz_complete) ---
+  function trackWhatsAppClick(placement = 'main') {
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      try {
+        window.gtag('event', 'whatsapp_click', {
+          button_location: placement
+        });
+      } catch (_err) {
+        // Игнорируем ошибки блокировщиков аналитики
+      }
+    }
+  }
+
+  function trackQuizComplete(recommendedModel = '') {
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      try {
+        window.gtag('event', 'quiz_complete', {
+          model: recommendedModel
+        });
+      } catch (_err) {
+        // Игнорируем ошибки блокировщиков аналитики
+      }
+    }
+  }
+
   // --- Отправка заказа: Meta Pixel + Telegram Webhook + WhatsApp Redirect (Шаг 4) ---
   async function submitOrder(orderInput, options = {}) {
     const utm = orderInput.utm || extractUtmParams();
@@ -316,7 +341,7 @@
       utm
     };
 
-    // 1. Meta Pixel Lead Event: fbq('track', 'Lead', { value: totalAmount, currency: 'KGS' })
+    // 1. Meta Pixel Lead Event + GA4/GTM quiz_complete
     const fbqPayload = { value: totalAmount, currency: 'KGS' };
     if (typeof window !== 'undefined') {
       window.__aeraLastFbqEvent = ['track', 'Lead', fbqPayload];
@@ -328,6 +353,7 @@
         }
       }
     }
+    trackQuizComplete(modelName);
 
     // 2. Подготовка POST-запроса в Telegram Bot API и ссылки WhatsApp
     const telegramPayload = buildTelegramPayload(normalizedOrder);
@@ -1575,6 +1601,25 @@
     }
 
     function bindEvents() {
+      // Отслеживание кликов по любой кнопке/ссылке WhatsApp
+      doc.addEventListener('click', (e) => {
+        const waLink =
+          e.target && typeof e.target.closest === 'function'
+            ? e.target.closest('[data-contact-whatsapp], a[href*="wa.me/"]')
+            : null;
+        if (!waLink) return;
+        let placement = waLink.getAttribute('data-wa-placement') || 'main';
+        if (placement === 'main') {
+          if (waLink.closest('.site-header')) placement = 'header';
+          else if (waLink.closest('#top')) placement = 'hero';
+          else if (waLink.closest('#delivery')) placement = 'delivery';
+          else if (waLink.closest('#final')) placement = 'final_cta';
+          else if (waLink.closest('#vb-mobile-bar')) placement = 'mobile_bar';
+          else if (waLink.closest('#vb-p-success, #vb-cart-success')) placement = 'order_success';
+        }
+        trackWhatsAppClick(placement);
+      });
+
       // Fallback для <details name="vb-faq"> при отсутствии нативной поддержки
       if (typeof HTMLDetailsElement !== 'undefined' && !Object.hasOwn(HTMLDetailsElement.prototype, 'name')) {
         doc.addEventListener(
@@ -1652,6 +1697,13 @@
 
       const isHumanQuizGesture = () => Date.now() - lastTrustedQuizGestureAt < 650;
 
+      const notifyQuizCompletedIfFinal = (step) => {
+        if (step === 3) {
+          const recModel = getModelById(quizState.modelId);
+          trackQuizComplete(recModel ? recModel.name : '');
+        }
+      };
+
       const scheduleStepAdvance = (nextStep, isHuman) => {
         clearTimeout(quizAdvanceTimer);
         if (isHuman) {
@@ -1660,10 +1712,12 @@
             quizAdvanceTimer = null;
             quizState.step = nextStep;
             renderQuiz();
+            notifyQuizCompletedIfFinal(nextStep);
           }, 170);
         } else {
           quizState.step = nextStep;
           renderQuiz({ immediate: true });
+          notifyQuizCompletedIfFinal(nextStep);
         }
       };
 
@@ -1733,8 +1787,12 @@
 
       doc.getElementById('vb-next')?.addEventListener('click', () => {
         clearTimeout(quizAdvanceTimer);
+        const prevStep = quizState.step;
         quizState.step = Math.min(3, quizState.step + 1);
         renderQuiz();
+        if (prevStep < 3 && quizState.step === 3) {
+          notifyQuizCompletedIfFinal(3);
+        }
       });
 
       doc.getElementById('vb-result-order')?.addEventListener('click', () => {
@@ -1973,6 +2031,8 @@
       renderQuiz,
       renderCart,
       fetchLiveAirQuality,
+      trackWhatsAppClick,
+      trackQuizComplete,
       submitOrder
     };
 
@@ -2012,6 +2072,8 @@
     buildWhatsAppUrl,
     buildQuickWhatsAppChatUrl,
     buildTelegramPayload,
+    trackWhatsAppClick,
+    trackQuizComplete,
     submitOrder
   };
 });
