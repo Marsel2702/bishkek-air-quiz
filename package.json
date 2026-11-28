@@ -6,7 +6,8 @@
   "scripts": {
     "build": "echo 'Static site ready'",
     "start": "node server.js",
-    "test": "node --test test.js tests/variant-c.test.js",
-    "test:c": "node --test tests/variant-c.test.js"
+    "test": "node --test test.js",
+    "test:factory": "node --test factory/tests/factory.test.ts",
+    "f": "node factory/cli/index.ts"
   }
 }
