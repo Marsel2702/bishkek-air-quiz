@@ -19,7 +19,8 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.equal(compact.badge, 'ДЛЯ СПАЛЬНИ И ДЕТСКОЙ • ДО 25 М²');
   assert.equal(compact.price, 3990);
   assert.equal(compact.oldPrice, 5200);
-  assert.equal(compact.plusPrice, 4440);
+  assert.equal(compact.plusPrice, null);
+  assert.equal(compact.spareFilterStock, 0);
   assert.equal(compact.powerW, 35);
   assert.equal(compact.cadr, 180);
   assert.equal(compact.heightCm, 48);
@@ -31,18 +32,17 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.equal(compact.specs.area, 'До 25 м²');
   assert.equal(compact.noiseDb, 28);
   assert.equal(compact.packages.base.price, 3990);
-  assert.equal(compact.packages.plus.price, 4440);
-  assert.equal(compact.packages.plus.badge, 'ВЫБОР 82%');
-  assert.equal(compact.packages.plus.extraFilterPrice, 450);
+  assert.equal(compact.packages.plus, null);
 
   // 2. AERA Sense (AR-6662 — ХИТ ПРОДАЖ)
   assert.equal(sense.name, 'AERA Sense');
   assert.equal(sense.sku, 'AR-6662');
   assert.equal(sense.isHit, true);
   assert.equal(sense.badge, '★ ВЫБОР 70% В БИШКЕКЕ • ДО 30 М²');
-  assert.equal(sense.price, 4990);
-  assert.equal(sense.oldPrice, 6500);
-  assert.equal(sense.plusPrice, 5440);
+  assert.equal(sense.price, 5490);
+  assert.equal(sense.oldPrice, 7200);
+  assert.equal(sense.plusPrice, 6180);
+  assert.equal(sense.spareFilterStock, 8);
   assert.equal(sense.powerW, 35);
   assert.equal(sense.cadr, 240);
   assert.equal(sense.heightCm, 57);
@@ -56,17 +56,19 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.match(sense.specs.display, /LCD-дисплей/i);
   assert.match(sense.specs.display, /PM2\.5/i);
   assert.match(sense.specs.display, /TVOC/i);
-  assert.equal(sense.packages.base.price, 4990);
-  assert.equal(sense.packages.plus.price, 5440);
+  assert.equal(sense.packages.base.price, 5490);
+  assert.equal(sense.packages.plus.price, 6180);
+  assert.equal(sense.packages.plus.extraFilterPrice, 690);
 
   // 3. AERA Pro X (AR-669 — ФЛАГМАН 360°)
   assert.equal(prox.name, 'AERA Pro X');
   assert.equal(prox.sku, 'AR-669');
   assert.equal(prox.isFlagship, true);
   assert.equal(prox.badge, 'ФЛАГМАН 360° • ДЛЯ ЗАЛА И СТУДИИ 30–50 М²');
-  assert.equal(prox.price, 7290);
-  assert.equal(prox.oldPrice, 9800);
-  assert.equal(prox.plusPrice, 7740);
+  assert.equal(prox.price, 7990);
+  assert.equal(prox.oldPrice, 10500);
+  assert.equal(prox.plusPrice, 8780);
+  assert.equal(prox.spareFilterStock, 2);
   assert.equal(prox.powerW, 35);
   assert.equal(prox.cadr, 320);
   assert.equal(prox.heightCm, 63);
@@ -79,13 +81,14 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.equal(prox.noiseDb, 28);
   assert.match(prox.specs.display, /OLED/i);
   assert.match(prox.specs.filtration, /360°/);
-  assert.equal(prox.packages.base.price, 7290);
-  assert.equal(prox.packages.plus.price, 7740);
+  assert.equal(prox.packages.base.price, 7990);
+  assert.equal(prox.packages.plus.price, 8780);
+  assert.equal(prox.packages.plus.extraFilterPrice, 790);
 
   // 4. Сменный картридж AERA HEPA H13 + Active Carbon, единый объект контактов siteConfig.contacts и секция beforeAfter
-  assert.equal(siteConfig.filterCartridge.standalonePrice, 950);
-  assert.equal(siteConfig.filterCartridge.bundlePrice, 450);
-  assert.equal(siteConfig.filterCartridge.savings, 500);
+  assert.equal(siteConfig.filterCartridge.standalonePrice, 1290);
+  assert.equal(siteConfig.filterCartridge.bundlePrice, 690);
+  assert.equal(siteConfig.filterCartridge.savings, 600);
   assert.ok(siteConfig.contacts, 'В siteConfig должен быть единый объект contacts');
   assert.equal(siteConfig.contacts.phoneHref, 'tel:+996706152244');
   assert.equal(siteConfig.contacts.phoneDisplay, '+996 (706) 15-22-44');
@@ -97,8 +100,8 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.ok(siteConfig.contacts.whatsappHref.startsWith('https://wa.me/996706152244?text='));
   assert.ok(siteConfig.beforeAfter, 'В siteConfig должен быть объект beforeAfter');
   assert.match(siteConfig.beforeAfter.title, /Дымовой тест за 5 секунд/);
-  assert.match(siteConfig.beforeAfter.economyBadgeText, /Потребление всего 35 Вт — около 25 сом в месяц/);
-  assert.equal(siteConfig.beforeAfter.winterFilterPrice, 450);
+  assert.match(siteConfig.beforeAfter.economyBadgeText, /Потребление всего 35 Вт — около 26–41 сом в месяц/);
+  assert.equal(siteConfig.beforeAfter.winterFilterPrice, 690);
 
   // 5. 4 ступени очистки воздуха
   assert.equal(siteConfig.filtrationStages.length, 4);
@@ -227,7 +230,7 @@ test('Шаг 1: Умный конфигуратор динамически ме�
   assert.ok(app.calculateCleaningMinutes(-10, null) >= 4);
 });
 
-test('Шаг 1 и Шаг 2: Корзина считает приборы, комплекты «Базовый» / «Плюс» и апсейл фильтра (+450 сом с прибором / 950 сом отдельно)', () => {
+test('Шаг 1 и Шаг 2: Корзина считает приборы, комплекты «Базовый» / «Плюс» и апсейл фильтра (+690/+790 сом с прибором / 1 290 сом отдельно)', () => {
   const store = app.createCartStore([]);
   assert.equal(store.getState().totalCount, 0);
   assert.equal(store.getState().totalAmount, 0);
@@ -237,23 +240,23 @@ test('Шаг 1 и Шаг 2: Корзина считает приборы, ком
   assert.equal(store.getState().totalCount, 1);
   assert.equal(store.getState().totalAmount, 3990);
 
-  // Добавляем запасной картридж по акции к заказу (+450 сом)
+  // Добавляем запасной картридж по акции к заказу (+690 сом)
   store.addFilterAddon(1);
   assert.equal(store.getState().totalCount, 2);
-  assert.equal(store.getState().filterUnitPrice, 450);
-  assert.equal(store.getState().totalAmount, 3990 + 450);
+  assert.equal(store.getState().filterUnitPrice, 690);
+  assert.equal(store.getState().totalAmount, 3990 + 690);
 
-  // Если удалить прибор из корзины, фильтр отдельно стоит 950 сом
+  // Если удалить прибор из корзины, фильтр отдельно стоит 1 290 сом
   store.removeItem('compact__base');
   assert.equal(store.getState().hasPurifier, false);
-  assert.equal(store.getState().filterUnitPrice, 950);
-  assert.equal(store.getState().totalAmount, 950);
+  assert.equal(store.getState().filterUnitPrice, 1290);
+  assert.equal(store.getState().totalAmount, 1290);
 
-  // Добавляем AERA Pro X в комплекте «Плюс» (7 740 сом) — фильтр снова по спеццене 450 сом
+  // Добавляем AERA Pro X в комплекте «Плюс» (8 780 сом) — фильтр-бочонок по спеццене 790 сом
   store.addPurifier('prox', 'plus', 1);
   assert.equal(store.getState().hasPurifier, true);
-  assert.equal(store.getState().filterUnitPrice, 450);
-  assert.equal(store.getState().totalAmount, 7740 + 450);
+  assert.equal(store.getState().filterUnitPrice, 790);
+  assert.equal(store.getState().totalAmount, 8780 + 790);
 
   // Проверка выбора способа оплаты
   store.setPaymentMethod('Optima Pay');
@@ -315,7 +318,7 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
       packageName: 'Плюс с запасным фильтром',
       modelAndPackage: 'AERA Sense (Комплект «Плюс (2 сезона)»)',
       paymentMethod: 'MBank',
-      totalAmount: 5440
+      totalAmount: 6180
     },
     { fetchImpl: mockFetch }
   );
@@ -325,7 +328,7 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
 
   // 1. Проверка fbq('track', 'Lead', { value: totalAmount, currency: 'KGS' })
   assert.equal(fbqCalls.length, 1);
-  assert.deepEqual(fbqCalls[0], ['track', 'Lead', { value: 5440, currency: 'KGS' }]);
+  assert.deepEqual(fbqCalls[0], ['track', 'Lead', { value: 6180, currency: 'KGS' }]);
 
   // 2. Проверка POST-запроса в Telegram Bot API и HTML-экранирования
   assert.equal(capturedFetchUrl, siteConfig.ORDER_ENDPOINT);
@@ -342,14 +345,14 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
   assert.equal(parsedBody.model, 'AERA Sense');
   assert.equal(parsedBody.package, 'Плюс с запасным фильтром');
   assert.equal(parsedBody.payment_method, 'MBank');
-  assert.equal(parsedBody.total_amount, 5440);
+  assert.equal(parsedBody.total_amount, 6180);
   assert.equal(parsedBody.currency, 'KGS');
   assert.equal(parsedBody.utm.utm_source, 'instagram');
   assert.equal(parsedBody.utm.utm_campaign, 'bishkek_<smog>');
 
   // 3. Проверка текста и URL WhatsApp
   const expectedText =
-    'Здравствуйте, AERA! Хочу заказать: AERA Sense (Комплект «Плюс (2 сезона)») на сумму 5440 сом. Способ оплаты: MBank. Мой номер: +996 (555) 12-34-56.';
+    'Здравствуйте, AERA! Хочу заказать: AERA Sense (Комплект «Плюс (2 сезона)») на сумму 6180 сом. Способ оплаты: MBank. Мой номер: +996 (555) 12-34-56.';
   assert.equal(result.whatsappText, expectedText);
   assert.equal(
     result.whatsappUrl,
@@ -458,7 +461,7 @@ test('Приоритет 2 и 3.4: SEO мета-теги Open Graph, Twitter Car
   assert.equal(productNode.offers['@type'], 'AggregateOffer');
   assert.equal(productNode.offers.priceCurrency, 'KGS');
   assert.equal(productNode.offers.lowPrice, '3990');
-  assert.equal(productNode.offers.highPrice, '7740');
+  assert.equal(productNode.offers.highPrice, '8780');
   assert.equal(productNode.offers.availability, 'https://schema.org/InStock');
 
   // 3. Проверка manifest.json и всех локальных PNG/JPG/SVG-ассетов в /assets/
@@ -798,7 +801,7 @@ test('E2E в реальном браузере Chrome: референсная н
         await new Promise(r => setTimeout(r, 300));
         const brokenImages = imgs.filter(img => !img.complete || img.naturalWidth === 0).map(img => img.getAttribute('src'));
 
-        // Квиз на главной: AERA Sense -> compact -> bedroom -> plus (4 440 сом) -> Оформить заказ
+        // Квиз на главной: AERA Sense -> compact -> bedroom -> base (3 990 сом, у Compact нет доп. фильтра в 1-й партии) -> Оформить заказ
         const initialTitle = document.getElementById('vb-result-title').textContent.trim();
         document.querySelector('input[name="vb-area"][value="compact"]').click();
         const stepAfterArea = document.getElementById('vb-step-label').textContent.trim();
@@ -858,13 +861,13 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.ok(d.whatsappLinksHrefs.every((h) => h === siteConfig.contacts.whatsappHref));
     assert.match(d.initialTitle, /AERA Sense/);
     assert.match(d.stepAfterArea, /Вопрос 2 из 3/);
-    assert.equal(d.priceDefaultPlus, '4 440 сом');
+    assert.equal(d.priceDefaultPlus, '3 990 сом');
     assert.equal(d.pDialogOpen, true);
     assert.equal(d.pSuccessVisible, true);
     assert.equal(d.tgRequests.length, 1);
     assert.equal(d.tgRequests[0].body.utm.utm_source, 'meta_ads');
     assert.ok(d.openedWa[0].startsWith('https://wa.me/996706152244?text='));
-    assert.deepEqual(d.fbqList, [['track', 'Lead', { value: 4440, currency: 'KGS' }]]);
+    assert.deepEqual(d.fbqList, [['track', 'Lead', { value: 3990, currency: 'KGS' }]]);
 
     // Проверка корневого /quiz.html и мобильной ширины 360x640
     await sendCdp('Emulation.setDeviceMetricsOverride', {
@@ -981,7 +984,7 @@ test('E2E в реальном браузере Chrome: референсная н
 
         const headerWaWidth = Math.round(document.querySelector('.site-header .header-wa').getBoundingClientRect().width);
 
-        // Квиз: начальный AERA Sense -> выбор compact (шаг 2) -> priority bedroom (шаг 3, plus по умолчанию = 4 440 сом)
+        // Квиз: начальный AERA Sense -> выбор compact (шаг 2) -> priority bedroom (шаг 3, база = 3 990 сом)
         const initialTitle = document.getElementById('vb-result-title').textContent.trim();
         document.querySelector('input[name="vb-area"][value="compact"]').click();
         const stepAfterArea = document.getElementById('vb-step-label').textContent.trim();
@@ -1006,7 +1009,7 @@ test('E2E в реальном браузере Chrome: референсная н
         const reqAfterInvalid = tgRequests.length;
         const pInvalidAttr = pPhone.getAttribute('aria-invalid');
 
-        // Валидный телефон -> подсказка оператора O! (700) ✓, Lead 4440, WhatsApp и success view
+        // Валидный телефон -> подсказка оператора O! (700) ✓, Lead 3990, WhatsApp и success view
         pPhone.value = '0700445566';
         pPhone.dispatchEvent(new Event('input', { bubbles: true }));
         const pHintText = document.getElementById('vb-p-phone-hint').textContent.trim();
@@ -1015,7 +1018,7 @@ test('E2E в реальном браузере Chrome: референсная н
         const pSuccessVisible = !document.getElementById('vb-p-success').hidden;
         document.getElementById('vb-p-done').click();
 
-        // Добавляем AERA Sense через карточку в корзину -> счетчик "1" -> открываем корзину -> апсейл -> 5 440 сом
+        // Добавляем AERA Sense через карточку в корзину -> счетчик "1" -> открываем корзину -> апсейл -> 6 180 сом
         document.querySelector('[data-order="sense"]').click();
         document.getElementById('vb-p-add').click();
         const cartCountAfterAdd = document.getElementById('vb-cart-count').textContent.trim();
@@ -1086,21 +1089,21 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.match(vb.stepAfterArea, /Вопрос 2 из 3/);
     assert.match(vb.titleAfterCompact, /AERA Compact/);
     assert.match(vb.stepAfterPriority, /Вопрос 3 из 3/);
-    assert.equal(vb.priceDefaultPlus, '4 440 сом');
+    assert.equal(vb.priceDefaultPlus, '3 990 сом');
     assert.equal(vb.pDialogOpen, true);
     assert.match(vb.pTitle, /AERA Compact/);
-    assert.match(vb.pSubmitText, /4 440 сом/);
+    assert.match(vb.pSubmitText, /3 990 сом/);
     assert.equal(vb.reqAfterInvalid, 0);
     assert.equal(vb.pInvalidAttr, 'true');
     assert.equal(vb.pHintText, 'O! (700) ✓');
     assert.equal(vb.pSuccessVisible, true);
     assert.equal(vb.cartCountAfterAdd, '1');
-    assert.equal(vb.cartTotalAfterUpsell, '5 440 сом');
+    assert.equal(vb.cartTotalAfterUpsell, '6 180 сом');
     assert.equal(vb.cartPhonePrefilled, '+996 (700) 44-55-66');
     assert.equal(vb.cartSuccessVisible, true);
     assert.deepEqual(vb.fbqList, [
-      ['track', 'Lead', { value: 4440, currency: 'KGS' }],
-      ['track', 'Lead', { value: 5440, currency: 'KGS' }]
+      ['track', 'Lead', { value: 3990, currency: 'KGS' }],
+      ['track', 'Lead', { value: 6180, currency: 'KGS' }]
     ]);
     assert.equal(vb.tgRequests.length, 2);
     assert.equal(vb.tgRequests[1].body.payment_method, 'Предоплата');
@@ -1185,7 +1188,7 @@ test('E2E в реальном браузере Chrome: референсная н
     const dp = deepEval.result.value;
     assert.equal(dp.deepModalOpen, true);
     assert.match(dp.deepTitle, /AERA Pro X/);
-    assert.equal(dp.deepPrice, '7 740 сом');
+    assert.equal(dp.deepPrice, '8 780 сом');
     assert.ok(dp.modelLinks.includes('?model=compact'));
     assert.ok(dp.modelLinks.includes('?model=sense'));
     assert.ok(dp.modelLinks.includes('?model=prox'));

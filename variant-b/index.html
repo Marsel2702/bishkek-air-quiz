@@ -105,7 +105,7 @@
               <span>Спросить в WhatsApp</span>
             </a>
           </div>
-          <p id="vb-price-range" class="price-note">Цены от 3 990 до 7 290 сом</p>
+          <p id="vb-price-range" class="price-note">Цены от 3 990 до 7 990 сом</p>
         </div>
 
         <div id="vb-aqi-bar" class="aqi-bar" aria-live="polite">
@@ -211,9 +211,9 @@
                     <input type="radio" name="vb-package" value="base" />
                     <span class="option-text">Базовый: прибор, фильтр и пульт</span>
                   </label>
-                  <label class="option">
+                  <label class="option" id="vb-quiz-plus-option">
                     <input type="radio" name="vb-package" value="plus" checked />
-                    <span class="option-text">С запасным фильтром на следующий сезон, +450 сом</span>
+                    <span class="option-text" id="vb-quiz-plus-text">С запасным фильтром на следующий сезон, +690 сом</span>
                   </label>
                 </div>
               </fieldset>
@@ -243,7 +243,7 @@
                   <p class="result-label">Подходящая модель</p>
                   <h3 id="vb-result-title">AERA Sense (AR-6662)</h3>
                   <p id="vb-result-area" class="result-area">До 30 м², 240 м³/ч</p>
-                  <p id="vb-result-price" class="result-price">5 440 сом</p>
+                  <p id="vb-result-price" class="result-price">6 180 сом</p>
                 </div>
               </div>
               <div class="result-actions">
@@ -278,7 +278,7 @@
             </div>
             <div>
               <dt>Сменные фильтры</dt>
-              <dd>950 сом отдельно или 450 сом при заказе вместе с очистителем.</dd>
+              <dd>от 1 290 сом отдельно или от 690 сом при заказе вместе с очистителем.</dd>
             </div>
           </dl>
 
@@ -364,7 +364,7 @@
           <details name="vb-faq">
             <summary>Сколько электричества расходует?</summary>
             <div class="faq-body">
-              <p>Мощность 35 Вт: при круглосуточной работе это 0,84 кВт·ч в сутки, около 28 сом в месяц по тарифу 1,11 сом за кВт·ч.</p>
+              <p>Мощность 35 Вт: при круглосуточной работе это 0,84 кВт·ч в сутки, около 41 сом в месяц (и около 26 сом в авторежиме) по тарифу 1,64 сом за кВт·ч.</p>
             </div>
           </details>
         </div>
@@ -446,7 +446,7 @@
 
       <div class="dialog-info-col">
         <p id="vb-p-area" class="dialog-area"></p>
-        <p id="vb-p-price" class="dialog-price">4 990 сом</p>
+        <p id="vb-p-price" class="dialog-price">5 490 сом</p>
 
         <div id="vb-p-form-wrap">
           <form id="vb-p-form" novalidate>
@@ -456,14 +456,14 @@
                 <input type="radio" name="vb-p-pkg" value="base" checked />
                 <span class="option-row">
                   <span>Базовый: прибор, фильтр и пульт</span>
-                  <strong id="vb-p-base-price">4 990 сом</strong>
+                  <strong id="vb-p-base-price">5 490 сом</strong>
                 </span>
               </label>
-              <label class="option">
+              <label class="option" id="vb-p-plus-option">
                 <input type="radio" name="vb-p-pkg" value="plus" />
                 <span class="option-row">
-                  <span>Плюс: с запасным фильтром на 2-й сезон</span>
-                  <strong id="vb-p-plus-price">5 440 сом</strong>
+                  <span id="vb-p-plus-label">Плюс: с запасным фильтром на 2-й сезон</span>
+                  <strong id="vb-p-plus-price">6 180 сом</strong>
                 </span>
               </label>
             </fieldset>
@@ -491,7 +491,7 @@
             </div>
 
             <div class="dialog-form-actions">
-              <button type="submit" id="vb-p-submit" class="btn-primary">Заказать за 4 990 сом</button>
+              <button type="submit" id="vb-p-submit" class="btn-primary">Заказать за 5 490 сом</button>
               <p class="form-note">Мы позвоним для подтверждения заказа.</p>
               <button type="button" id="vb-p-add" class="btn-outline">Добавить в корзину</button>
             </div>
@@ -523,7 +523,7 @@
       <div id="vb-cart-items" class="cart-items"></div>
 
       <div id="vb-cart-upsell" class="cart-upsell" hidden>
-        <p>Запасной фильтр HEPA H13 за 450 сом вместо 950</p>
+        <p id="vb-cart-upsell-text">Запасной фильтр HEPA H13 за 690 сом вместо 1 290</p>
         <button type="button" id="vb-cart-upsell-btn" class="btn-outline">Добавить</button>
       </div>
 

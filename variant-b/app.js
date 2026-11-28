@@ -107,15 +107,15 @@
     return Math.round(cadrVal * 1000 * 24);
   }
 
-  // --- Расчет стоимости электроэнергии по тарифу Бишкека (1.11 сом/кВт·ч) ---
+  // --- Расчет стоимости электроэнергии по тарифу Бишкека (1.64 сом/кВт·ч) ---
   function calculateElectricityCost(
     hoursPerDay = 24,
     powerW = siteConfig.economyCalculator?.powerWatts || 35,
-    tariff = siteConfig.economyCalculator?.tariffSomPerKwh || 1.11
+    tariff = siteConfig.economyCalculator?.tariffSomPerKwh || 1.64
   ) {
     const hours = Math.max(1, Math.min(24, Number(hoursPerDay) || 24));
     const watts = Math.max(1, Number(powerW) || 35);
-    const rate = Math.max(0.1, Number(tariff) || 1.11);
+    const rate = Math.max(0.1, Number(tariff) || 1.64);
     const dailyKwh = (watts * hours) / 1000;
     const dailyCostSom = Number((dailyKwh * rate).toFixed(2));
     const monthlyCostSom = Math.round(dailyKwh * 30 * rate);
@@ -423,20 +423,37 @@
       return items.some((item) => item.type === 'purifier' && item.qty > 0);
     }
 
+    function getFilterPrices() {
+      const fc = siteConfig.filterCartridge || { standalonePrice: 1290, bundlePrice: 690 };
+      const variants = fc.variants || {};
+      const hasSense = items.some((i) => i.type === 'purifier' && i.modelId === 'sense' && i.qty > 0);
+      const hasProx = items.some((i) => i.type === 'purifier' && i.modelId === 'prox' && i.qty > 0);
+      if (hasProx && !hasSense && variants.prox) {
+        return {
+          standalonePrice: variants.prox.standalonePrice || 1490,
+          bundlePrice: variants.prox.bundlePrice || 790
+        };
+      }
+      return {
+        standalonePrice: fc.standalonePrice || 1290,
+        bundlePrice: fc.bundlePrice || 690
+      };
+    }
+
     function getFilterUnitPrice() {
-      const fc = siteConfig.filterCartridge || { standalonePrice: 950, bundlePrice: 450 };
-      return hasPurifier() ? fc.bundlePrice : fc.standalonePrice;
+      const fp = getFilterPrices();
+      return hasPurifier() ? fp.bundlePrice : fp.standalonePrice;
     }
 
     function getState() {
       const purifierPresent = hasPurifier();
-      const filterUnitPrice = getFilterUnitPrice();
-      const fc = siteConfig.filterCartridge || { standalonePrice: 950, bundlePrice: 450 };
+      const fp = getFilterPrices();
+      const filterUnitPrice = purifierPresent ? fp.bundlePrice : fp.standalonePrice;
 
       const enrichedItems = items.map((item) => {
         if (item.type === 'addon-filter') {
           const unitPrice = filterUnitPrice;
-          const oldUnitPrice = fc.standalonePrice;
+          const oldUnitPrice = fp.standalonePrice;
           return {
             ...item,
             unitPrice,
@@ -466,6 +483,7 @@
         totalSavings,
         hasPurifier: purifierPresent,
         filterUnitPrice,
+        filterStandalonePrice: fp.standalonePrice,
         selectedPayment
       };
     }
@@ -1049,7 +1067,11 @@
               </div>
               <div class="product-bottom">
                 <p class="product-price">${formatPrice(model.price)}</p>
-                <p class="product-plus">С запасным фильтром — ${formatPrice(model.plusPrice)}</p>
+                ${
+                  model.plusPrice
+                    ? `<p class="product-plus">С запасным фильтром — ${formatPrice(model.plusPrice)}</p>`
+                    : '<p class="product-plus">Сменные фильтры в ближайшей поставке</p>'
+                }
                 <div class="product-actions">
                   <button type="button" class="btn-dark" data-order="${escapeHtml(model.id)}">Заказать</button>
                   <a href="${modelUrl}" class="link" data-details="${escapeHtml(model.id)}">Характеристики</a>
@@ -1242,6 +1264,10 @@
       if (!model) return;
 
       const step = Math.max(1, Math.min(3, Number(quizState.step) || 1));
+      const plusPkg = model.packages?.plus;
+      if (!plusPkg && quizState.packageId === 'plus') {
+        quizState.packageId = 'base';
+      }
       const pkg = model.packages?.[quizState.packageId] || model.packages?.plus || model.packages?.base;
       const token = ++quizRenderToken;
 
@@ -1272,6 +1298,15 @@
       doc.querySelectorAll('input[name="vb-package"]').forEach((input) => {
         input.checked = input.value === quizState.packageId;
       });
+      const quizPlusOption = doc.getElementById('vb-quiz-plus-option');
+      const quizPlusText = doc.getElementById('vb-quiz-plus-text');
+      if (quizPlusOption) {
+        quizPlusOption.hidden = !plusPkg;
+      }
+      if (quizPlusText && plusPkg) {
+        const extra = plusPkg.extraFilterPrice || siteConfig.filterCartridge?.bundlePrice || 690;
+        quizPlusText.textContent = `С запасным фильтром на следующий сезон, +${formatPrice(extra)}`;
+      }
 
       const resultWebp = doc.getElementById('vb-result-webp');
       const resultImg = doc.getElementById('vb-result-img');
@@ -1300,9 +1335,12 @@
     function renderProductDialog() {
       const model = getModelById(modalState.modelId);
       if (!model) return;
-      const pkg = model.packages?.[modalState.packageId] || model.packages?.base;
       const basePkg = model.packages?.base;
       const plusPkg = model.packages?.plus;
+      if (!plusPkg && modalState.packageId === 'plus') {
+        modalState.packageId = 'base';
+      }
+      const pkg = model.packages?.[modalState.packageId] || basePkg;
       const gallery = model.gallery || [{ src: model.image, alt: model.name }];
       const activeSlide = gallery[modalState.galleryIndex] || gallery[0];
 
@@ -1339,7 +1377,11 @@
       setElText('vb-p-area', `${model.specs?.area || ''}, ${VB_CONTENT[model.id]?.forWhom || ''}`);
       setElText('vb-p-price', formatPrice(pkg.price));
       setElText('vb-p-base-price', formatPrice(basePkg.price));
-      setElText('vb-p-plus-price', formatPrice(plusPkg.price));
+      const plusOptionEl = doc.getElementById('vb-p-plus-option');
+      if (plusOptionEl) plusOptionEl.hidden = !plusPkg;
+      if (plusPkg) {
+        setElText('vb-p-plus-price', formatPrice(plusPkg.price));
+      }
       setElText('vb-p-submit', `Заказать за ${formatPrice(pkg.price)}`);
 
       doc.querySelectorAll('input[name="vb-p-pkg"]').forEach((input) => {
@@ -1510,8 +1552,16 @@
       }
 
       const hasAddon = cartState.items.some((i) => i.type === 'addon-filter');
+      const hasEligiblePurifier = cartState.items.some(
+        (i) => i.type === 'purifier' && i.qty > 0 && (getModelById(i.modelId)?.spareFilterStock ?? 1) > 0
+      );
       if (upsellEl) {
-        upsellEl.hidden = isShowingSuccess || !cartState.hasPurifier || hasAddon;
+        upsellEl.hidden = isShowingSuccess || !cartState.hasPurifier || !hasEligiblePurifier || hasAddon;
+        const upsellText = doc.getElementById('vb-cart-upsell-text') || upsellEl.querySelector('p');
+        if (upsellText) {
+          const standalone = cartState.filterStandalonePrice || siteConfig.filterCartridge?.standalonePrice || 1290;
+          upsellText.textContent = `Запасной фильтр HEPA H13 за ${formatPrice(cartState.filterUnitPrice)} вместо ${formatNumberOnly(standalone)}`;
+        }
       }
 
       if (checkoutEl && !isShowingSuccess) {
@@ -1629,6 +1679,8 @@
           if (rec) {
             quizState.modelId = rec.id;
             quizState.priorityId = rec.priorityId;
+            if (!rec.packages?.plus) quizState.packageId = 'base';
+            else if (quizState.packageId !== 'base') quizState.packageId = 'plus';
           }
           scheduleStepAdvance(2, isHumanQuizGesture());
         };
@@ -1651,6 +1703,8 @@
           quizState.priorityId = priorityId;
           if (rec) {
             quizState.modelId = rec.id;
+            if (!rec.packages?.plus) quizState.packageId = 'base';
+            else if (quizState.packageId !== 'base') quizState.packageId = 'plus';
           }
           scheduleStepAdvance(3, isHumanQuizGesture());
         };

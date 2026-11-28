@@ -514,7 +514,7 @@
     const range = priceRange();
     if (range) $('vc-price-range').textContent = `${formatNumber(range.min)} – ${formatPrice(range.max)}`;
     const fc = cfg.filterCartridge || {};
-    const prices = { 'filter-standalone': fc.standalonePrice || 950, 'filter-bundle': fc.bundlePrice || 450 };
+    const prices = { 'filter-standalone': fc.standalonePrice || 1290, 'filter-bundle': fc.bundlePrice || 690 };
     doc.querySelectorAll('[data-price]').forEach((el) => {
       const v = prices[el.getAttribute('data-price')];
       if (v) el.textContent = formatPrice(v);
@@ -584,15 +584,28 @@
     function renderOrder() {
       const o = computeOrder(state);
       const form = $('vc-order-form');
+      const plusPkg = o.model.packages && o.model.packages.plus;
+      if (!plusPkg && state.packageId === 'plus') {
+        state.packageId = 'base';
+      }
+      const synced = computeOrder(state);
       form.querySelectorAll('input[name="model"]').forEach((i) => {
-        i.checked = i.value === o.model.id;
+        i.checked = i.value === synced.model.id;
       });
       form.querySelectorAll('input[name="package"]').forEach((i) => {
-        i.checked = i.value === o.packageId;
+        i.checked = i.value === synced.packageId;
       });
-      form.querySelector('[data-pkg-price="base"]').textContent = formatPrice(getPackage(o.model, 'base').price);
-      form.querySelector('[data-pkg-price="plus"]').textContent = formatPrice(getPackage(o.model, 'plus').price);
-      $('vc-order-total').textContent = formatPrice(o.total);
+      form.querySelector('[data-pkg-price="base"]').textContent = formatPrice(getPackage(synced.model, 'base').price);
+      const plusChoice = $('vc-plus-choice');
+      if (plusChoice) plusChoice.hidden = !plusPkg;
+      if (plusPkg) {
+        form.querySelector('[data-pkg-price="plus"]').textContent = formatPrice(plusPkg.price);
+        const fc = cfg.filterCartridge || {};
+        const extra = plusPkg.extraFilterPrice || fc.bundlePrice || 690;
+        const oldExtra = plusPkg.extraFilterOldPrice || fc.standalonePrice || 1290;
+        $('vc-plus-sub').textContent = `Второй фильтр на следующий сезон за ${formatPrice(extra)} вместо ${formatPrice(oldExtra)}`;
+      }
+      $('vc-order-total').textContent = formatPrice(synced.total);
     }
 
     function openOrder({ modelId, packageId, source } = {}) {

@@ -74,12 +74,13 @@ test('телефон: Backspace по разделителю, «0» после п
 });
 
 test('цены и комплекты берутся из siteConfig', () => {
-  assert.deepEqual(vc.priceRange(), { min: 3990, max: 7290 });
-  assert.equal(vc.computeOrder({ modelId: 'sense', packageId: 'base' }).total, 4990);
-  assert.equal(vc.computeOrder({ modelId: 'sense', packageId: 'plus' }).total, 5440);
-  assert.equal(vc.computeOrder({ modelId: 'prox', packageId: 'plus' }).total, 7740);
+  assert.deepEqual(vc.priceRange(), { min: 3990, max: 7990 });
+  assert.equal(vc.computeOrder({ modelId: 'compact', packageId: 'plus' }).total, 3990);
+  assert.equal(vc.computeOrder({ modelId: 'sense', packageId: 'base' }).total, 5490);
+  assert.equal(vc.computeOrder({ modelId: 'sense', packageId: 'plus' }).total, 6180);
+  assert.equal(vc.computeOrder({ modelId: 'prox', packageId: 'plus' }).total, 8780);
   assert.equal(vc.computeOrder({ modelId: 'unknown' }).model.id, 'sense');
-  assert.equal(vc.formatPrice(5440), `5${NB}440${NB}сом`);
+  assert.equal(vc.formatPrice(6180), `6${NB}180${NB}сом`);
 });
 
 test('UTM и метки рекламы сохраняются на сессию', () => {
@@ -107,7 +108,7 @@ test('сообщение в Telegram: экранирование и данные
   const text = vc.buildLeadMessage(sampleLead());
   assert.match(text, /Заказ с сайта, вариант C/);
   assert.match(text, /AERA Pro X \(AR-669\), комплект с запасным фильтром/);
-  assert.match(text, new RegExp(`7${NB}740${NB}сом`));
+  assert.match(text, new RegExp(`8${NB}780${NB}сом`));
   assert.match(text, /&lt;script&gt;alert\(1\)&lt;\/script&gt; Айгерим/);
   assert.match(text, /utm_source=ig&lt;b&gt;/);
   assert.match(text, /27\.11 14:05/);
@@ -116,7 +117,7 @@ test('сообщение в Telegram: экранирование и данные
 
 test('текст и ссылка WhatsApp', () => {
   const text = vc.buildWhatsAppText(sampleLead({ name: 'Айгерим' }));
-  assert.match(text, /^Здравствуйте! Хочу заказать AERA Pro X, комплект с запасным фильтром, 7/);
+  assert.match(text, /^Здравствуйте! Хочу заказать AERA Pro X, комплект с запасным фильтром, 8/);
   assert.match(text, /Заказ №C2711-1234\.$/);
   const url = vc.buildWhatsAppUrl(text);
   assert.ok(url.startsWith(`https://wa.me/${siteConfig.contacts.whatsappNumber}?text=`));
@@ -141,7 +142,7 @@ test('отправка: успех, повтор при 5xx и обрыве, б�
   assert.deepEqual(await vc.sendLead(sampleLead(), { fetchImpl: ok, retryDelayMs: 1 }), { ok: true, status: 200, attempts: 1 });
   const body = JSON.parse(ok.calls[0].opts.body);
   assert.equal(ok.calls[0].url, '/api/order');
-  assert.equal(body.total_amount, 7740);
+  assert.equal(body.total_amount, 8780);
   assert.equal(body.variant, 'C');
 
   const retried = fakeFetch([502, 200]);

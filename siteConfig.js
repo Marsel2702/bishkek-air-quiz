@@ -58,15 +58,20 @@ const siteConfig = {
     cleanMinutes: 5
   },
 
-  // Сменный картридж (Шаг 2, п. 4)
+  // Сменный картридж (Шаг 2, п. 4) — актуальные цены Партии #1 (B-Магнит)
   filterCartridge: {
     id: 'filter-hepa-h13',
     name: 'Сменный картридж AERA HEPA H13 + Active Carbon',
     shortName: 'Запасной картридж AERA HEPA H13 + Carbon',
-    standalonePrice: 950,
-    bundlePrice: 450,
-    savings: 500,
-    badge: 'СПЕЦЦЕНА К ЗАКАЗУ -53%',
+    standalonePrice: 1290,
+    bundlePrice: 690,
+    savings: 600,
+    badge: 'СПЕЦЦЕНА К ЗАКАЗУ -47%',
+    variants: {
+      compact: { sku: 'FILTER-AR6614', stockCount: 0, standalonePrice: 1190, bundlePrice: 590 },
+      sense: { sku: 'FILTER-AR6662', stockCount: 8, standalonePrice: 1290, bundlePrice: 690 },
+      prox: { sku: 'FILTER-AR669-360', stockCount: 2, standalonePrice: 1490, bundlePrice: 790 }
+    },
     description:
       'Комбинированный блок: Pre-Filter + медицинский HEPA H13 + сотовый активированный уголь против зимнего смога и запаха печного угля.',
     image: '/assets/filter-hepa.svg'
@@ -85,8 +90,9 @@ const siteConfig = {
       isFlagship: false,
       price: 3990,
       oldPrice: 5200,
-      plusPrice: 4440,
-      plusOldPrice: 6150,
+      plusPrice: null,
+      plusOldPrice: null,
+      spareFilterStock: 0,
       areaLabel: 'До 25 м²',
       areaRecommendedMax: 25,
       areaSliderDefault: 18,
@@ -156,19 +162,7 @@ const siteConfig = {
           oldPrice: 5200,
           description: 'Прибор AERA Compact + предустановленный фильтр HEPA H13 + пульт ДУ'
         },
-        plus: {
-          id: 'plus',
-          title: 'Комплект «Плюс (2 сезона)»',
-          shortTitle: 'Плюс с запасным фильтром',
-          badge: 'ВЫБОР 82%',
-          price: 4440,
-          oldPrice: 6150,
-          extraFilterPrice: 450,
-          extraFilterOldPrice: 950,
-          savings: 500,
-          description:
-            'Базовый комплект + дополнительный сменный фильтр HEPA H13 со скидкой 50% за +450 сом вместо 950 сом'
-        }
+        plus: null
       }
     },
     {
@@ -180,10 +174,11 @@ const siteConfig = {
       shortBadge: 'Хит продаж • До 30 м²',
       isHit: true,
       isFlagship: false,
-      price: 4990,
-      oldPrice: 6500,
-      plusPrice: 5440,
-      plusOldPrice: 7450,
+      price: 5490,
+      oldPrice: 7200,
+      plusPrice: 6180,
+      plusOldPrice: 8490,
+      spareFilterStock: 8,
       areaLabel: 'До 30 м²',
       areaRecommendedMax: 30,
       areaSliderDefault: 26,
@@ -249,8 +244,8 @@ const siteConfig = {
           id: 'base',
           title: 'Комплект «Базовый»',
           shortTitle: 'Базовый',
-          price: 4990,
-          oldPrice: 6500,
+          price: 5490,
+          oldPrice: 7200,
           description: 'Прибор AERA Sense + предустановленный фильтр HEPA H13 + пульт ДУ'
         },
         plus: {
@@ -258,13 +253,13 @@ const siteConfig = {
           title: 'Комплект «Плюс (2 сезона)»',
           shortTitle: 'Плюс с запасным фильтром',
           badge: 'ВЫБОР 82%',
-          price: 5440,
-          oldPrice: 7450,
-          extraFilterPrice: 450,
-          extraFilterOldPrice: 950,
-          savings: 500,
+          price: 6180,
+          oldPrice: 8490,
+          extraFilterPrice: 690,
+          extraFilterOldPrice: 1290,
+          savings: 600,
           description:
-            'Базовый комплект + дополнительный сменный фильтр HEPA H13 со скидкой 50% за +450 сом вместо 950 сом'
+            'Базовый комплект + дополнительный сменный фильтр HEPA H13 со скидкой за +690 сом вместо 1 290 сом'
         }
       }
     },
@@ -277,10 +272,11 @@ const siteConfig = {
       shortBadge: 'Флагман 360° • 30–50 м²',
       isHit: false,
       isFlagship: true,
-      price: 7290,
-      oldPrice: 9800,
-      plusPrice: 7740,
-      plusOldPrice: 10750,
+      price: 7990,
+      oldPrice: 10500,
+      plusPrice: 8780,
+      plusOldPrice: 11990,
+      spareFilterStock: 2,
       areaLabel: '30–50 м²',
       areaRecommendedMax: 50,
       areaSliderDefault: 45,
@@ -347,8 +343,8 @@ const siteConfig = {
           id: 'base',
           title: 'Комплект «Базовый»',
           shortTitle: 'Базовый',
-          price: 7290,
-          oldPrice: 9800,
+          price: 7990,
+          oldPrice: 10500,
           description: 'Прибор AERA Pro X + предустановленный цилиндрический фильтр 360° HEPA H13 + пульт ДУ'
         },
         plus: {
@@ -356,13 +352,13 @@ const siteConfig = {
           title: 'Комплект «Плюс (2 сезона)»',
           shortTitle: 'Плюс с запасным фильтром',
           badge: 'ВЫБОР 82%',
-          price: 7740,
-          oldPrice: 10750,
-          extraFilterPrice: 450,
-          extraFilterOldPrice: 950,
-          savings: 500,
+          price: 8780,
+          oldPrice: 11990,
+          extraFilterPrice: 790,
+          extraFilterOldPrice: 1490,
+          savings: 700,
           description:
-            'Базовый комплект + дополнительный сменный фильтр HEPA H13 со скидкой 50% за +450 сом вместо 950 сом'
+            'Базовый комплект + дополнительный цилиндрический фильтр 360° HEPA H13 за +790 сом вместо 1 490 сом'
         }
       }
     }
@@ -600,14 +596,14 @@ const siteConfig = {
     }
   ],
 
-  // Калькулятор экономии электроэнергии и фильтра в Бишкеке (Приоритет 3.3)
+  // Калькулятор экономии электроэнергии и фильтра в Бишкеке (актуальный тариф КР с мая 2026: 1.64 сом/кВт·ч)
   economyCalculator: {
-    tariffKgsPerKwh: 1.11,
-    tariffSomPerKwh: 1.11,
+    tariffKgsPerKwh: 1.64,
+    tariffSomPerKwh: 1.64,
     powerW: 35,
     powerWatts: 35,
     nightPowerW: 18,
-    filterBundlePrice: 450,
+    filterBundlePrice: 690,
     filterSeasonDays: 180
   },
 
@@ -622,11 +618,11 @@ const siteConfig = {
     winterFilterTitle: 'Что задерживает фильтр AERA за 1 зиму в Бишкеке',
     newFilterLabel: 'Новый белый HEPA H13 картридж',
     usedFilterLabel: 'Черный от угольной сажи фильтр после сезона смога',
-    addFilterBtnText: 'Добавить запасной фильтр за +450 сом',
-    addFilterPrice: 450,
-    winterFilterPrice: 450,
+    addFilterBtnText: 'Добавить запасной фильтр за +690 сом',
+    addFilterPrice: 690,
+    winterFilterPrice: 690,
     economyBadgeText:
-      'Потребление всего 35 Вт — около 25 сом в месяц за электричество при ежедневной работе'
+      'Потребление всего 35 Вт — около 26–41 сом в месяц за электричество при ежедневной работе'
   },
 
   // Реальные отзывы жителей районов Бишкека (Приоритет 1.5)
@@ -704,7 +700,7 @@ const siteConfig = {
       rating: 5,
       dateLabel: 'Декабрь 2025',
       date: 'Декабрь 2025',
-      text: 'В нашем районе зимой соседи топят углем так, что дышать невозможно — едкий запах печной гари проникал даже через закрытые окна. Сотовый угольный фильтр в AERA Sense реально спасает: за 5–7 минут убирает запах дыма. Сразу взяли второй фильтр за 450 сом.'
+      text: 'В нашем районе зимой соседи топят углем так, что дышать невозможно — едкий запах печной гари проникал даже через закрытые окна. Сотовый угольный фильтр в AERA Sense реально спасает: за 5–7 минут убирает запах дыма. Сразу взяли второй фильтр за 690 сом.'
     }
   ],
 
@@ -714,7 +710,7 @@ const siteConfig = {
       id: 'faq-lifespan',
       question: 'На сколько хватает одного фильтра в сезон бишкекского смога?',
       answer:
-        'Одного комбинированного картриджа AERA (Pre-Filter + медицинский HEPA H13 + сотовый активированный уголь) хватает на 4–6 месяцев ежедневной работы, то есть на один полный отопительный сезон в Бишкеке. Чтобы продлить ресурс HEPA-блока, достаточно раз в 2–3 недели аккуратно собирать крупную пыль с внешнего предварительного фильтра пылесосом. Именно поэтому 82% покупателей сразу выбирают Комплект «Плюс», где второй запасной фильтр идет за 450 сом вместо 950 сом.'
+        'Одного комбинированного картриджа AERA (Pre-Filter + медицинский HEPA H13 + сотовый активированный уголь) хватает на 4–6 месяцев ежедневной работы, то есть на один полный отопительный сезон в Бишкеке. Чтобы продлить ресурс HEPA-блока, достаточно раз в 2–3 недели аккуратно собирать крупную пыль с внешнего предварительного фильтра пылесосом. Именно поэтому покупатели сразу выбирают Комплект «Плюс», где второй запасной фильтр идет за 690 сом (или 790 сом для Pro X) вместо 1 290–1 490 сом.'
     },
     {
       id: 'faq-coal-smell',
@@ -726,7 +722,7 @@ const siteConfig = {
       id: 'faq-electricity',
       question: 'Сколько электроэнергии расходует прибор в месяц (в сомах)?',
       answer:
-        'Все модели линейки AERA оснащены энергоэффективным двигателем мощностью всего 35 Вт (а в ночном режиме 28 дБ потребление снижается до 15–18 Вт). По тарифу электроэнергии в Бишкеке (1,11 сом за кВт·ч) даже при круглосуточной работе 24/7 очиститель расходует около 0,7–0,9 сом в сутки — это всего 22–28 сом за целый месяц непрерывной защиты семьи!'
+        'Все модели линейки AERA оснащены энергоэффективным двигателем мощностью всего 35 Вт (а в ночном режиме 28 дБ потребление снижается до 15–18 Вт). По тарифу электроэнергии в Бишкеке (1,64 сом за кВт·ч до 700 кВт·ч) даже при круглосуточной работе 24/7 очиститель расходует около 0,9–1,4 сом в сутки — это всего 26–41 сом за целый месяц непрерывной защиты семьи!'
     },
     {
       id: 'faq-ionizer-safe',
@@ -738,7 +734,7 @@ const siteConfig = {
       id: 'faq-filters-stock',
       question: 'Всегда ли есть сменные фильтры в наличии в Бишкеке?',
       answer:
-        'Да, сменные картриджи AERA HEPA H13 + Active Carbon постоянно в наличии на нашем складе в г. Бишкек. Отдельная стоимость картриджа — 950 сом, а при заказе вместе с очистителем (или в Комплекте «Плюс») действует спеццена 450 сом (-53% выгоды).'
+        'Да, сменные картриджи AERA HEPA H13 + Active Carbon в наличии для моделей Sense и Pro X. Отдельная стоимость картриджа — от 1 290 сом, а при заказе вместе с очистителем (или в Комплекте «Плюс») действует спеццена +690 сом для Sense и +790 сом для Pro X.'
     },
     {
       id: 'faq-delivery-payment',
