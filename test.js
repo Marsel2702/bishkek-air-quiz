@@ -111,14 +111,8 @@ test('Шаг 2: siteConfig.js содержит точные реальные д�
   assert.match(siteConfig.filtrationStages[3].title, /Ионизатор 20 млн ионов/i);
 });
 
-test('Шаг 3: В корневом проекте (Вариант B в проде) и сохраненной версии нет запрещенных демо-текстов и соблюдена структура', () => {
-  const rootFiles = ['index.html', 'quiz.html', 'styles.css', 'siteConfig.js', 'app.js', 'variant-b/index.html', 'variant-b/quiz.html', 'variant-b/app.js'];
-  const savedFullFiles = [
-    'saved-full/index.html',
-    'saved-full/siteConfig.js',
-    'saved-full/app.js',
-    'saved-full/manifest.json'
-  ];
+test('Шаг 3: В корневом проекте нет запрещенных демо-текстов и соблюдена структура', () => {
+  const rootFiles = ['index.html', 'quiz.html', 'styles.css', 'siteConfig.js', 'app.js'];
   const forbiddenPatterns = [
     /Швейцар/i,
     /5\s*лет/i,
@@ -135,7 +129,7 @@ test('Шаг 3: В корневом проекте (Вариант B в прод
     /Исанова/i
   ];
 
-  for (const file of [...rootFiles, ...savedFullFiles]) {
+  for (const file of rootFiles) {
     const fullPath = path.join(__dirname, file);
     assert.ok(fs.existsSync(fullPath), `Файл должен существовать: ${file}`);
     const content = fs.readFileSync(fullPath, 'utf8');
@@ -148,7 +142,7 @@ test('Шаг 3: В корневом проекте (Вариант B в прод
     }
   }
 
-  // Проверяем корневой index.html и quiz.html (продакшен — Вариант B, без noindex)
+  // Проверяем корневой index.html и quiz.html (продакшен, без noindex)
   const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const quizHtml = fs.readFileSync(path.join(__dirname, 'quiz.html'), 'utf8');
   assert.equal(/noindex/i.test(indexHtml), false, 'В продакшен index.html не должно быть noindex');
@@ -174,13 +168,6 @@ test('Шаг 3: В корневом проекте (Вариант B в прод
   assert.equal(/class="hero-facts"/.test(indexHtml), false, 'В hero не должно быть блока hero-facts');
   assert.equal(/class="hero-media"/.test(indexHtml), false, 'В hero не должно быть фото hero-media');
   assert.equal(/class="delivery-photo"/.test(indexHtml), false, 'В delivery не должно быть отдельного фото очистителя');
-
-  // Проверяем, что полная расширенная версия сохранена целиком в saved-full/
-  const savedHtml = fs.readFileSync(path.join(__dirname, 'saved-full/index.html'), 'utf8');
-  assert.match(savedHtml, /id="comparison"/);
-  assert.match(savedHtml, /id="before-after"/);
-  assert.match(savedHtml, /id="reviews"/);
-  assert.match(savedHtml, /id="faq"/);
 });
 
 test('Шаг 1: Умный конфигуратор динамически меняет рекомендуемую модель по площади, ползунку и приоритету', () => {
@@ -434,8 +421,8 @@ test('Приоритет 2 и 3.4: SEO мета-теги Open Graph, Twitter Car
   // 1. Open Graph и Twitter Card
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description"/);
-  assert.match(html, /property="og:image"\s+content="https:\/\/bishkek-air-quiz\.vercel\.app\/assets\/og-image\.jpg"/);
-  assert.match(html, /property="og:url"\s+content="https:\/\/bishkek-air-quiz\.vercel\.app\/"/);
+  assert.match(html, /property="og:image"\s+content="https:\/\/aera-kg\.vercel\.app\/assets\/og-image\.jpg"/);
+  assert.match(html, /property="og:url"\s+content="https:\/\/aera-kg\.vercel\.app\/"/);
   assert.match(html, /property="og:type"\s+content="website"/);
   assert.match(html, /name="twitter:card"\s+content="summary_large_image"/);
   assert.match(html, /name="theme-color"\s+content="#17603A"/);
@@ -473,8 +460,9 @@ test('Приоритет 2 и 3.4: SEO мета-теги Open Graph, Twitter Car
 
   const requiredAssets = [
     'assets/favicon.svg',
+    'assets/avatar-mark.svg',
+    'assets/instagram-avatar-green.png',
     'assets/og-image.jpg',
-    'assets/og-banner.svg',
     'assets/purifier-compact.svg',
     'assets/purifier-sense.svg',
     'assets/purifier-prox.svg',
@@ -496,11 +484,11 @@ test('Приоритет 2 и 3.4: SEO мета-теги Open Graph, Twitter Car
   }
 });
 
-test('Вариант B: соблюдены правила дизайна и нет AI-slop', () => {
-  const vbHtml = fs.readFileSync(path.join(__dirname, 'variant-b/index.html'), 'utf8');
-  const vbQuizHtml = fs.readFileSync(path.join(__dirname, 'variant-b/quiz.html'), 'utf8');
-  const vbCss = fs.readFileSync(path.join(__dirname, 'variant-b/styles.css'), 'utf8');
-  const combined = vbHtml + '\n' + vbQuizHtml + '\n' + vbCss;
+test('Продакшен-дизайн: соблюдены правила дизайна и нет AI-slop', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const quizHtml = fs.readFileSync(path.join(__dirname, 'quiz.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const combined = html + '\n' + quizHtml + '\n' + css;
 
   const forbiddenBoth = [
     /#FBF9F6/i,
@@ -518,21 +506,19 @@ test('Вариант B: соблюдены правила дизайна и не
     /реальн/i
   ];
   for (const pat of forbiddenBoth) {
-    assert.equal(pat.test(combined), false, `В variant-b не должно быть ${pat}`);
+    assert.equal(pat.test(combined), false, `В продакшен-файлах не должно быть ${pat}`);
   }
 
-  assert.equal(/\d+%/.test(vbHtml), false, 'В variant-b/index.html не должно быть цифр с %');
-  assert.equal(/\d+%/.test(vbQuizHtml), false, 'В variant-b/quiz.html не должно быть цифр с %');
-  assert.match(vbHtml, /noindex/);
-  assert.match(vbQuizHtml, /noindex/);
-  assert.match(vbHtml, /Golos[+ ]Text/);
-  assert.match(vbCss, /Golos Text/);
-  assert.match(vbCss, /scroll-snap-align:\s*start/);
-  assert.match(vbCss, /100dvh/);
-  assert.equal((vbHtml.match(/closedby="any"/g) || []).length, 2);
-  assert.equal((vbQuizHtml.match(/closedby="any"/g) || []).length, 2);
-  assert.match(vbHtml, /id="vb-mobile-bar"/);
-  assert.match(vbHtml, /id="vb-aqi-bar"/);
+  assert.equal(/\d+%/.test(html), false, 'В index.html не должно быть цифр с %');
+  assert.equal(/\d+%/.test(quizHtml), false, 'В quiz.html не должно быть цифр с %');
+  assert.match(html, /Golos[+ ]Text/);
+  assert.match(css, /Golos Text/);
+  assert.match(css, /scroll-snap-align:\s*start/);
+  assert.match(css, /100dvh/);
+  assert.equal((html.match(/closedby="any"/g) || []).length, 2);
+  assert.equal((quizHtml.match(/closedby="any"/g) || []).length, 2);
+  assert.match(html, /id="vb-mobile-bar"/);
+  assert.match(html, /id="vb-aqi-bar"/);
 
   const webpFiles = [
     'assets/hero-room.webp',
@@ -908,250 +894,18 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.equal(rootQuizEval.result.value.stepText, 'Вопрос 1 из 3');
     assert.equal(rootQuizEval.result.value.scrollW, rootQuizEval.result.value.clientW);
 
-    // 6. Проверяем сохраненную расширенную версию по адресу /saved-full/
+    // 6. Проверяем live AQI функцию и прямую ссылку на карточку товара (?model=prox&pkg=plus)
     await sendCdp('Emulation.setDeviceMetricsOverride', {
       width: 1280,
       height: 800,
       deviceScaleFactor: 1,
       mobile: false
     });
-    await sendCdp('Page.navigate', { url: `${baseUrl}/saved-full/` });
+    await sendCdp('Page.navigate', { url: `${baseUrl}/?model=prox&pkg=plus&utm_source=ig_ads` });
     for (let attempt = 0; attempt < 100; attempt++) {
       const ready = await sendCdp('Runtime.evaluate', {
         returnByValue: true,
-        expression: `Boolean(window.__aeraApp && document.querySelectorAll('[data-model-card]').length === 3 && document.querySelectorAll('[data-comparison-row]').length === 3)`
-      }).catch(() => null);
-      if (ready && ready.result && ready.result.value === true) break;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-
-    const savedEval = await sendCdp('Runtime.evaluate', {
-      returnByValue: true,
-      expression: `(() => ({
-        models: document.querySelectorAll('[data-model-card]').length,
-        comparisonRows: document.querySelectorAll('[data-comparison-row]').length,
-        hasBeforeAfter: Boolean(document.getElementById('before-after')),
-        reviews: document.querySelectorAll('[data-review-card]').length,
-        faq: document.querySelectorAll('#faq-accordion details').length
-      }))()`
-    });
-    const s = savedEval.result.value;
-    assert.equal(s.models, 3);
-    assert.equal(s.comparisonRows, 3);
-    assert.equal(s.hasBeforeAfter, true);
-    assert.equal(s.reviews, 5);
-    assert.equal(s.faq, 6);
-
-    // 7. Проверяем тестовый Вариант B (/variant-b/) в Chrome на десктопе (1280x800) и мобильном (360x640)
-    await sendCdp('Page.navigate', { url: `${baseUrl}/variant-b/?utm_source=meta_ads` });
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const ready = await sendCdp('Runtime.evaluate', {
-        returnByValue: true,
-        expression: `Boolean(window.__aeraVariantB && document.querySelectorAll('[data-product]').length === 3)`
-      }).catch(() => null);
-      if (ready && ready.result && ready.result.value === true) break;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-
-    const vbResult = await sendCdp('Runtime.evaluate', {
-      awaitPromise: true,
-      returnByValue: true,
-      expression: `(async () => {
-        const tgRequests = [];
-        window.fetch = async (url, opts) => {
-          tgRequests.push({ url, body: JSON.parse(opts.body) });
-          return { ok: true, status: 200 };
-        };
-        const openedWa = [];
-        window.open = (url) => { openedWa.push(url); };
-        const fbqList = [];
-        window.fbq = (...args) => { fbqList.push(args); };
-
-        const bodyBg = window.getComputedStyle(document.body).backgroundColor;
-        const bodyText = document.body.innerText;
-        const hasAnimateClass = Array.from(document.querySelectorAll('*')).some((el) =>
-          String(el.className || '').includes('animate-')
-        );
-        const h1HasItalic = Boolean(document.querySelector('h1 em, h1 i'));
-        const cartCountHiddenInitially = document.getElementById('vb-cart-count').hidden;
-
-        const checkImgs = Array.from(document.querySelectorAll('#top img, #vb-models img, #vb-result img'));
-        checkImgs.forEach((img) => { img.loading = 'eager'; });
-        await new Promise((r) => setTimeout(r, 300));
-        const brokenVbImgs = checkImgs
-          .filter((img) => !img.complete || img.naturalWidth === 0)
-          .map((img) => img.getAttribute('src'));
-
-        const headerWaWidth = Math.round(document.querySelector('.site-header .header-wa').getBoundingClientRect().width);
-
-        // Квиз: начальный AERA Sense -> выбор compact (шаг 2) -> priority bedroom (шаг 3, база = 3 990 сом)
-        const initialTitle = document.getElementById('vb-result-title').textContent.trim();
-        document.querySelector('input[name="vb-area"][value="compact"]').click();
-        const stepAfterArea = document.getElementById('vb-step-label').textContent.trim();
-        const titleAfterCompact = document.getElementById('vb-result-title').textContent.trim();
-
-        document.querySelector('input[name="vb-priority"][value="bedroom"]').click();
-        const stepAfterPriority = document.getElementById('vb-step-label').textContent.trim();
-        const priceDefaultPlus = document.getElementById('vb-result-price').textContent.trim();
-
-        // Открытие карточки из результата квиза
-        document.getElementById('vb-result-order').click();
-        const productDialog = document.getElementById('vb-product');
-        const pDialogOpen = productDialog.open;
-        const pTitle = document.getElementById('vb-p-title').textContent.trim();
-        const pSubmitText = document.getElementById('vb-p-submit').textContent.trim();
-
-        // Невалидный телефон -> 0 запросов и aria-invalid="true"
-        const pPhone = document.getElementById('vb-p-phone');
-        pPhone.value = '+996 (555) 12-3';
-        document.getElementById('vb-p-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise((r) => setTimeout(r, 20));
-        const reqAfterInvalid = tgRequests.length;
-        const pInvalidAttr = pPhone.getAttribute('aria-invalid');
-
-        // Валидный телефон -> подсказка оператора O! (700) ✓, Lead 3990, WhatsApp и success view
-        pPhone.value = '0700445566';
-        pPhone.dispatchEvent(new Event('input', { bubbles: true }));
-        const pHintText = document.getElementById('vb-p-phone-hint').textContent.trim();
-        document.getElementById('vb-p-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise((r) => setTimeout(r, 40));
-        const pSuccessVisible = !document.getElementById('vb-p-success').hidden;
-        document.getElementById('vb-p-done').click();
-
-        // Добавляем AERA Sense через карточку в корзину -> счетчик "1" -> открываем корзину -> апсейл -> 6 180 сом
-        document.querySelector('[data-order="sense"]').click();
-        document.getElementById('vb-p-add').click();
-        const cartCountAfterAdd = document.getElementById('vb-cart-count').textContent.trim();
-        productDialog.close();
-
-        document.getElementById('vb-cart-btn').click();
-        document.getElementById('vb-cart-upsell-btn').click();
-        const cartTotalAfterUpsell = document.getElementById('vb-cart-total').textContent.trim();
-        const cartPhonePrefilled = document.getElementById('vb-cart-phone').value;
-        document.getElementById('vb-cart-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise((r) => setTimeout(r, 40));
-        const cartSuccessVisible = !document.getElementById('vb-cart-success').hidden;
-        document.getElementById('vb-cart-done').click();
-
-        return {
-          bodyBg,
-          bodyText,
-          hasAnimateClass,
-          h1HasItalic,
-          cartCountHiddenInitially,
-          brokenVbImgs,
-          headerWaWidth,
-          initialTitle,
-          stepAfterArea,
-          titleAfterCompact,
-          stepAfterPriority,
-          priceDefaultPlus,
-          pDialogOpen,
-          pTitle,
-          pSubmitText,
-          reqAfterInvalid,
-          pInvalidAttr,
-          pHintText,
-          pSuccessVisible,
-          cartCountAfterAdd,
-          cartTotalAfterUpsell,
-          cartPhonePrefilled,
-          cartSuccessVisible,
-          tgRequests,
-          openedWa,
-          fbqList
-        };
-      })()`
-    });
-
-    if (vbResult.exceptionDetails) {
-      throw new Error(
-        `Ошибка в E2E Варианта B: ${
-          vbResult.exceptionDetails.exception?.description ||
-          vbResult.exceptionDetails.text ||
-          JSON.stringify(vbResult.exceptionDetails)
-        }`
-      );
-    }
-
-    const vb = vbResult.result.value;
-    assert.equal(vb.bodyBg, 'rgb(255, 255, 255)');
-    for (const bad of [/\u2022/, /\u2192/, /\u2605/, /%/, /тих/i, /реальн/i]) {
-      assert.equal(bad.test(vb.bodyText), false, `В видимом тексте Варианта B не должно быть ${bad}`);
-    }
-    assert.equal(vb.hasAnimateClass, false);
-    assert.equal(vb.h1HasItalic, false);
-    assert.equal(vb.cartCountHiddenInitially, true);
-    assert.deepEqual(vb.brokenVbImgs, [], `Все картинки Варианта B должны загрузиться: ${JSON.stringify(vb.brokenVbImgs)}`);
-    assert.ok(vb.headerWaWidth > 0, 'Кнопка WhatsApp в шапке должна быть видимой');
-
-    assert.match(vb.initialTitle, /AERA Sense/);
-    assert.match(vb.stepAfterArea, /Вопрос 2 из 3/);
-    assert.match(vb.titleAfterCompact, /AERA Compact/);
-    assert.match(vb.stepAfterPriority, /Вопрос 3 из 3/);
-    assert.equal(vb.priceDefaultPlus, '3 990 сом');
-    assert.equal(vb.pDialogOpen, true);
-    assert.match(vb.pTitle, /AERA Compact/);
-    assert.match(vb.pSubmitText, /3 990 сом/);
-    assert.equal(vb.reqAfterInvalid, 0);
-    assert.equal(vb.pInvalidAttr, 'true');
-    assert.equal(vb.pHintText, 'O! (700) ✓');
-    assert.equal(vb.pSuccessVisible, true);
-    assert.equal(vb.cartCountAfterAdd, '1');
-    assert.equal(vb.cartTotalAfterUpsell, '6 180 сом');
-    assert.equal(vb.cartPhonePrefilled, '+996 (700) 44-55-66');
-    assert.equal(vb.cartSuccessVisible, true);
-    assert.deepEqual(vb.fbqList, [
-      ['track', 'Lead', { value: 3990, currency: 'KGS' }],
-      ['track', 'Lead', { value: 6180, currency: 'KGS' }]
-    ]);
-    assert.equal(vb.tgRequests.length, 2);
-    assert.equal(vb.tgRequests[1].body.payment_method, 'Предоплата');
-    assert.equal(vb.openedWa.length, 2);
-    assert.ok(vb.openedWa[0].startsWith('https://wa.me/996706152244?text='));
-
-    // Мобильная проверка Варианта B (360x640)
-    await sendCdp('Emulation.setDeviceMetricsOverride', {
-      width: 360,
-      height: 640,
-      deviceScaleFactor: 2,
-      mobile: true
-    });
-    await new Promise((r) => setTimeout(r, 200));
-
-    const vbMobile = await sendCdp('Runtime.evaluate', {
-      returnByValue: true,
-      expression: `(() => {
-        const bar = document.getElementById('vb-mobile-bar');
-        const waMob = bar.querySelector('[data-contact-whatsapp]');
-        const waHead = document.querySelector('.site-header .header-wa');
-        return {
-          clientW: document.documentElement.clientWidth,
-          scrollW: document.documentElement.scrollWidth,
-          barHeight: Math.round(bar.getBoundingClientRect().height),
-          barWaHref: waMob ? waMob.getAttribute('href') : '',
-          headWaWidth: Math.round(waHead.getBoundingClientRect().width)
-        };
-      })()`
-    });
-    const vbm = vbMobile.result.value;
-    assert.equal(vbm.scrollW, vbm.clientW, `На 360px не должно быть горизонтального скролла Варианта B: ${JSON.stringify(vbm)}`);
-    assert.ok(vbm.barHeight >= 56, `Нижняя панель #vb-mobile-bar должна быть видима на мобильном: ${vbm.barHeight}`);
-    assert.equal(vbm.barWaHref, siteConfig.contacts.whatsappHref);
-    assert.ok(vbm.headWaWidth > 0, 'Кнопка WhatsApp в шапке должна оставаться видимой на 360px');
-
-    // 8. Проверяем live AQI функцию, прямую ссылку на карточку товара (?model=prox&pkg=plus) и отдельную страницу квиза (/variant-b/quiz.html)
-    await sendCdp('Emulation.setDeviceMetricsOverride', {
-      width: 1280,
-      height: 800,
-      deviceScaleFactor: 1,
-      mobile: false
-    });
-    await sendCdp('Page.navigate', { url: `${baseUrl}/variant-b/?model=prox&pkg=plus&utm_source=ig_ads` });
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const ready = await sendCdp('Runtime.evaluate', {
-        returnByValue: true,
-        expression: `Boolean(window.__aeraVariantB && document.getElementById('vb-product')?.open)`
+        expression: `Boolean(window.__aeraApp && document.getElementById('vb-product')?.open)`
       }).catch(() => null);
       if (ready && ready.result && ready.result.value === true) break;
       await new Promise((r) => setTimeout(r, 100));
@@ -1168,7 +922,7 @@ test('E2E в реальном браузере Chrome: референсная н
         const modelLinks = Array.from(document.querySelectorAll('#vb-models [data-details][href]')).map(a => a.getAttribute('href'));
         modal.close();
 
-        await window.__aeraVariantB.fetchLiveAirQuality(async () => ({
+        await window.__aeraApp.fetchLiveAirQuality(async () => ({
           ok: true,
           json: async () => ({
             current: { time: '2026-11-25T16:00', pm2_5: 89.4, pm10: 112.0, us_aqi: 168 }
@@ -1195,30 +949,6 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.match(dp.aqiStatus, /AQI 168/);
     assert.match(dp.aqiStatus, /89\.4 мкг\/м³/);
     assert.equal(dp.aqiLevel, 'Высокий уровень');
-
-    await sendCdp('Page.navigate', { url: `${baseUrl}/variant-b/quiz.html?utm_source=ig_ads` });
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const ready = await sendCdp('Runtime.evaluate', {
-        returnByValue: true,
-        expression: `Boolean(window.__aeraVariantB && document.getElementById('vb-step-label'))`
-      }).catch(() => null);
-      if (ready && ready.result && ready.result.value === true) break;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-
-    const quizPageEval = await sendCdp('Runtime.evaluate', {
-      returnByValue: true,
-      expression: `(() => ({
-        stepText: document.getElementById('vb-step-label').textContent.trim(),
-        h1Text: document.querySelector('h1').textContent.trim(),
-        scrollW: document.documentElement.scrollWidth,
-        clientW: document.documentElement.clientWidth
-      }))()`
-    });
-    const qp = quizPageEval.result.value;
-    assert.equal(qp.stepText, 'Вопрос 1 из 3');
-    assert.match(qp.h1Text, /Подбор очистителя AERA/);
-    assert.equal(qp.scrollW, qp.clientW);
 
     ws.close();
   } finally {

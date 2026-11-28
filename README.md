@@ -3,7 +3,7 @@
 Официальное веб-приложение магазина очистителей воздуха **AERA** в Бишкеке.
 Дизайн-система: **Aether Pure** (Plus Jakarta Sans, палитра `#0F172A`, `#0D9488`, `#F8FAFC`, glassmorphism).
 
-- **Production URL:** [https://bishkek-air-quiz.vercel.app](https://bishkek-air-quiz.vercel.app)
+- **Production URL:** [https://aera-kg.vercel.app](https://aera-kg.vercel.app)
 - **Целевой рынок:** Бишкек, Кыргызстан (расчеты в сомах KGS, валидация номеров +996, интеграция с WhatsApp и Telegram).
 
 ---
