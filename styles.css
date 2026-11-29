@@ -441,7 +441,6 @@ a {
 /* Секции */
 .hero {
   position: relative;
-  scroll-snap-align: start;
   padding-block: 28px 36px;
   background:
     radial-gradient(125% 70% at 96% -4%, rgba(23, 96, 58, 0.22) 0%, rgba(23, 96, 58, 0.08) 44%, rgba(255, 255, 255, 0) 76%),
