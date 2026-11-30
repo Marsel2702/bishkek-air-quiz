@@ -171,22 +171,68 @@
     return getModelById(bestId);
   }
 
-  // --- Извлечение UTM-меток из URL ---
+  // --- Извлечение и сохранение UTM-меток и fbclid в sessionStorage ---
+  const UTM_STORAGE_KEY = 'aera_utm_params_v1';
+  const TRACKING_QUERY_KEYS = [
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_content',
+    'utm_term',
+    'fbclid'
+  ];
+
+  function readStoredUtmParams() {
+    if (typeof window === 'undefined' || !window.sessionStorage) return {};
+    try {
+      const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return {};
+      const cleaned = {};
+      TRACKING_QUERY_KEYS.forEach((key) => {
+        if (typeof parsed[key] === 'string' && parsed[key].trim()) {
+          cleaned[key] = parsed[key].trim();
+        }
+      });
+      return cleaned;
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function saveStoredUtmParams(utm) {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (!utm || typeof utm !== 'object' || Object.keys(utm).length === 0) return;
+    try {
+      window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(utm));
+    } catch (_err) {
+      // Игнорируем ограничения sessionStorage в приватном режиме
+    }
+  }
+
   function extractUtmParams(searchStr) {
-    const query =
-      typeof searchStr === 'string'
-        ? searchStr
-        : typeof window !== 'undefined' && window.location
-        ? window.location.search
-        : '';
+    const hasExplicitSearch = typeof searchStr === 'string';
+    const query = hasExplicitSearch
+      ? searchStr
+      : typeof window !== 'undefined' && window.location
+      ? window.location.search
+      : '';
     const params = new URLSearchParams(query || '');
-    const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
     const utm = {};
-    utmKeys.forEach((key) => {
+    TRACKING_QUERY_KEYS.forEach((key) => {
       const val = params.get(key);
       if (val) utm[key] = val;
     });
-    return utm;
+    if (hasExplicitSearch) {
+      return utm;
+    }
+    if (Object.keys(utm).length > 0) {
+      const merged = { ...readStoredUtmParams(), ...utm };
+      saveStoredUtmParams(merged);
+      return merged;
+    }
+    return readStoredUtmParams();
   }
 
   // --- Генерация текста и ссылки WhatsApp (Шаг 4, п. 3) ---
@@ -283,29 +329,115 @@
     };
   }
 
-  // --- События Google Tag Manager / GA4 (whatsapp_click, quiz_complete) ---
-  function trackWhatsAppClick(placement = 'main') {
+  // --- События Meta Pixel + Google Tag Manager / GA4 ---
+  function safeGtagEvent(eventName, params = {}) {
     if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
       try {
-        window.gtag('event', 'whatsapp_click', {
-          button_location: placement
-        });
+        window.gtag('event', eventName, params);
       } catch (_err) {
         // Игнорируем ошибки блокировщиков аналитики
       }
     }
   }
 
-  function trackQuizComplete(recommendedModel = '') {
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+  function safeFbqTrack(eventName, params = {}) {
+    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       try {
-        window.gtag('event', 'quiz_complete', {
-          model: recommendedModel
-        });
+        window.fbq('track', eventName, params);
       } catch (_err) {
-        // Игнорируем ошибки блокировщиков аналитики
+        // Игнорируем ошибки блокировщиков рекламы
       }
     }
+  }
+
+  function trackWhatsAppClick(placement = 'main') {
+    safeGtagEvent('whatsapp_click', {
+      button_location: placement
+    });
+    if (placement !== 'order_success') {
+      safeFbqTrack('Contact', {
+        content_name: 'whatsapp',
+        content_category: placement
+      });
+    }
+  }
+
+  function trackPhoneClick(placement = 'main') {
+    safeGtagEvent('phone_click', {
+      button_location: placement
+    });
+    safeFbqTrack('Contact', {
+      content_name: 'phone',
+      content_category: placement
+    });
+  }
+
+  function trackViewContent(model, packageId = 'base') {
+    if (!model) return;
+    const pkg = model.packages?.[packageId] || model.packages?.base;
+    const price = Number(pkg?.price ?? model.price) || 0;
+    const itemId = model.sku || model.id;
+    safeFbqTrack('ViewContent', {
+      content_ids: [itemId],
+      content_name: model.name,
+      content_type: 'product',
+      value: price,
+      currency: 'KGS'
+    });
+    safeGtagEvent('view_item', {
+      currency: 'KGS',
+      value: price,
+      items: [
+        {
+          item_id: itemId,
+          item_name: model.name,
+          item_variant: packageId === 'plus' ? 'plus' : 'base',
+          price
+        }
+      ]
+    });
+  }
+
+  function trackAddToCart({ id, name, variant = '', price = 0, quantity = 1 } = {}) {
+    const cleanPrice = Number(price) || 0;
+    const cleanQty = Math.max(1, Number(quantity) || 1);
+    const totalValue = cleanPrice * cleanQty;
+    safeFbqTrack('AddToCart', {
+      content_ids: [String(id || 'item')],
+      content_name: String(name || 'AERA'),
+      content_type: 'product',
+      value: totalValue,
+      currency: 'KGS'
+    });
+    safeGtagEvent('add_to_cart', {
+      currency: 'KGS',
+      value: totalValue,
+      items: [
+        {
+          item_id: String(id || 'item'),
+          item_name: String(name || 'AERA'),
+          item_variant: String(variant || ''),
+          price: cleanPrice,
+          quantity: cleanQty
+        }
+      ]
+    });
+  }
+
+  function trackQuizComplete(recommendedModel = '') {
+    safeGtagEvent('quiz_complete', {
+      model: recommendedModel
+    });
+  }
+
+  function trackGenerateLead({ totalAmount = 0, modelName = '', packageName = '', source = '' } = {}) {
+    safeGtagEvent('generate_lead', {
+      currency: 'KGS',
+      value: Number(totalAmount) || 0,
+      model: modelName,
+      package: packageName,
+      form_source: source
+    });
   }
 
   // --- Отправка заказа: Meta Pixel + Telegram Webhook + WhatsApp Redirect (Шаг 4) ---
@@ -341,18 +473,13 @@
       utm
     };
 
-    // 1. Meta Pixel Lead Event + GA4/GTM quiz_complete
+    // 1. Meta Pixel Lead Event + GA4/GTM generate_lead & quiz_complete
     const fbqPayload = { value: totalAmount, currency: 'KGS' };
     if (typeof window !== 'undefined') {
       window.__aeraLastFbqEvent = ['track', 'Lead', fbqPayload];
-      if (typeof window.fbq === 'function') {
-        try {
-          window.fbq('track', 'Lead', fbqPayload);
-        } catch (_err) {
-          // Игнорируем ошибки блокировщиков рекламы
-        }
-      }
+      safeFbqTrack('Lead', fbqPayload);
     }
+    trackGenerateLead({ totalAmount, modelName, packageName, source });
     trackQuizComplete(modelName);
 
     // 2. Подготовка POST-запроса в Telegram Bot API и ссылки WhatsApp
@@ -1470,6 +1597,7 @@
       syncProfileInputsToDom();
       updateProductQueryUrl(model.id);
       openDialogModal(doc.getElementById('vb-product'));
+      trackViewContent(model, modalState.packageId);
     }
 
     function openCart() {
@@ -1618,6 +1746,23 @@
           else if (waLink.closest('#vb-p-success, #vb-cart-success')) placement = 'order_success';
         }
         trackWhatsAppClick(placement);
+      });
+
+      // Отслеживание кликов по номеру телефона (GA4 phone_click + Meta Pixel Contact)
+      doc.addEventListener('click', (e) => {
+        const phoneLink =
+          e.target && typeof e.target.closest === 'function'
+            ? e.target.closest('[data-contact-phone], a[href^="tel:"]')
+            : null;
+        if (!phoneLink) return;
+        let placement = phoneLink.getAttribute('data-phone-placement') || 'main';
+        if (placement === 'main') {
+          if (phoneLink.closest('.site-header')) placement = 'header';
+          else if (phoneLink.closest('#delivery')) placement = 'delivery';
+          else if (phoneLink.closest('#final')) placement = 'final_cta';
+          else if (phoneLink.closest('.site-footer')) placement = 'footer';
+        }
+        trackPhoneClick(placement);
       });
 
       // Fallback для <details name="vb-faq"> при отсутствии нативной поддержки
@@ -1800,7 +1945,18 @@
       });
 
       doc.getElementById('vb-result-cart')?.addEventListener('click', () => {
+        const recModel = getModelById(quizState.modelId);
+        const recPkg = recModel?.packages?.[quizState.packageId] || recModel?.packages?.base;
         cartStore.addPurifier(quizState.modelId, quizState.packageId, 1);
+        if (recModel) {
+          trackAddToCart({
+            id: recModel.sku || recModel.id,
+            name: recModel.name,
+            variant: quizState.packageId === 'plus' ? 'plus' : 'base',
+            price: Number(recPkg?.price ?? recModel.price) || 0,
+            quantity: 1
+          });
+        }
         showToast('Добавлено в корзину');
       });
 
@@ -1828,7 +1984,18 @@
         });
 
         doc.getElementById('vb-p-add')?.addEventListener('click', () => {
+          const curModel = getModelById(modalState.modelId);
+          const curPkg = curModel?.packages?.[modalState.packageId] || curModel?.packages?.base;
           cartStore.addPurifier(modalState.modelId, modalState.packageId, 1);
+          if (curModel) {
+            trackAddToCart({
+              id: curModel.sku || curModel.id,
+              name: curModel.name,
+              variant: modalState.packageId === 'plus' ? 'plus' : 'base',
+              price: Number(curPkg?.price ?? curModel.price) || 0,
+              quantity: 1
+            });
+          }
           showToast('Добавлено в корзину');
         });
 
@@ -1911,7 +2078,14 @@
         });
 
         doc.getElementById('vb-cart-upsell-btn')?.addEventListener('click', () => {
-          cartStore.addFilterAddon(1);
+          const nextState = cartStore.addFilterAddon(1);
+          trackAddToCart({
+            id: siteConfig.filterCartridge?.id || 'filter-hepa-h13',
+            name: siteConfig.filterCartridge?.shortName || 'Запасной фильтр HEPA H13',
+            variant: nextState.hasPurifier ? 'bundle' : 'standalone',
+            price: Number(nextState.filterUnitPrice) || 690,
+            quantity: 1
+          });
           showToast('Добавлено в корзину');
         });
 
@@ -2005,6 +2179,7 @@
       }
     }
 
+    extractUtmParams();
     bindContactLinks();
     renderPriceRange();
     renderCatalog();
@@ -2032,7 +2207,11 @@
       renderCart,
       fetchLiveAirQuality,
       trackWhatsAppClick,
+      trackPhoneClick,
+      trackViewContent,
+      trackAddToCart,
       trackQuizComplete,
+      trackGenerateLead,
       submitOrder
     };
 
@@ -2073,7 +2252,11 @@
     buildQuickWhatsAppChatUrl,
     buildTelegramPayload,
     trackWhatsAppClick,
+    trackPhoneClick,
+    trackViewContent,
+    trackAddToCart,
     trackQuizComplete,
+    trackGenerateLead,
     submitOrder
   };
 });

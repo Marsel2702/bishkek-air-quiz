@@ -348,6 +348,78 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
   assert.equal(globalThis.window.__openedUrl, result.whatsappUrl);
 });
 
+test('Аналитика: Meta Pixel (Contact, ViewContent, AddToCart), GA4 (phone_click, generate_lead) и сохранение UTM/fbclid в sessionStorage', async () => {
+  const fbqCalls = [];
+  const gtagCalls = [];
+  const store = new Map();
+  const prevWindow = globalThis.window;
+
+  globalThis.window = {
+    location: { search: '?utm_source=ig&utm_medium=paid&utm_campaign=sense_3011&fbclid=FB123' },
+    sessionStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => { store.set(k, String(v)); },
+      removeItem: (k) => { store.delete(k); }
+    },
+    fbq: (...args) => { fbqCalls.push(args); },
+    gtag: (...args) => { gtagCalls.push(args); },
+    open: () => {}
+  };
+
+  try {
+    // 1. Сохранение UTM + fbclid в sessionStorage и восстановление на странице без query string
+    const firstUtm = app.extractUtmParams();
+    assert.equal(firstUtm.utm_source, 'ig');
+    assert.equal(firstUtm.utm_medium, 'paid');
+    assert.equal(firstUtm.fbclid, 'FB123');
+
+    globalThis.window.location.search = '';
+    const restoredUtm = app.extractUtmParams();
+    assert.equal(restoredUtm.utm_source, 'ig');
+    assert.equal(restoredUtm.utm_campaign, 'sense_3011');
+    assert.equal(restoredUtm.fbclid, 'FB123');
+
+    // 2. WhatsApp & Phone клики -> fbq Contact + gtag whatsapp_click / phone_click
+    app.trackWhatsAppClick('hero');
+    app.trackWhatsAppClick('order_success');
+    app.trackPhoneClick('header');
+    assert.deepEqual(fbqCalls[0], ['track', 'Contact', { content_name: 'whatsapp', content_category: 'hero' }]);
+    assert.deepEqual(fbqCalls[1], ['track', 'Contact', { content_name: 'phone', content_category: 'header' }]);
+    assert.deepEqual(gtagCalls[0], ['event', 'whatsapp_click', { button_location: 'hero' }]);
+    assert.deepEqual(gtagCalls[1], ['event', 'whatsapp_click', { button_location: 'order_success' }]);
+    assert.deepEqual(gtagCalls[2], ['event', 'phone_click', { button_location: 'header' }]);
+
+    // 3. ViewContent + AddToCart
+    const sense = app.getModelById('sense');
+    app.trackViewContent(sense, 'base');
+    app.trackAddToCart({ id: sense.sku, name: sense.name, variant: 'base', price: sense.price, quantity: 1 });
+    assert.deepEqual(fbqCalls[2], [
+      'track',
+      'ViewContent',
+      { content_ids: ['AR-6662'], content_name: 'AERA Sense', content_type: 'product', value: 5490, currency: 'KGS' }
+    ]);
+    assert.deepEqual(fbqCalls[3], [
+      'track',
+      'AddToCart',
+      { content_ids: ['AR-6662'], content_name: 'AERA Sense', content_type: 'product', value: 5490, currency: 'KGS' }
+    ]);
+
+    // 4. submitOrder отправляет generate_lead в GA4 и подтягивает сохранённые UTM из sessionStorage
+    const res = await app.submitOrder(
+      { name: 'Тест', phone: '+996 (700) 11-22-33', modelName: 'AERA Sense', packageName: 'Базовый', totalAmount: 5490 },
+      { fetchImpl: async () => ({ ok: true }), openWhatsApp: false }
+    );
+    assert.equal(res.order.utm.utm_source, 'ig');
+    assert.equal(res.order.utm.fbclid, 'FB123');
+    const leadGtag = gtagCalls.find((c) => c[0] === 'event' && c[1] === 'generate_lead');
+    assert.ok(leadGtag, 'submitOrder должен отправлять событие generate_lead в GA4');
+    assert.equal(leadGtag[2].value, 5490);
+    assert.equal(leadGtag[2].currency, 'KGS');
+  } finally {
+    globalThis.window = prevWindow;
+  }
+});
+
 test('Приоритеты 1 и 3: Умное определение операторов КР, расчет суточных литров, калькулятор электроэнергии и быстрый чат WhatsApp', () => {
   // 1. Определение мобильных операторов Кыргызстана
   const mega = app.detectKyrgyzOperator('+996 (555) 12-34-56');
@@ -853,7 +925,14 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.equal(d.tgRequests.length, 1);
     assert.equal(d.tgRequests[0].body.utm.utm_source, 'meta_ads');
     assert.ok(d.openedWa[0].startsWith('https://wa.me/996706152244?text='));
-    assert.deepEqual(d.fbqList, [['track', 'Lead', { value: 3990, currency: 'KGS' }]]);
+    assert.deepEqual(d.fbqList, [
+      [
+        'track',
+        'ViewContent',
+        { content_ids: ['AR-6614'], content_name: 'AERA Compact', content_type: 'product', value: 3990, currency: 'KGS' }
+      ],
+      ['track', 'Lead', { value: 3990, currency: 'KGS' }]
+    ]);
 
     // Проверка корневого /quiz.html и мобильной ширины 360x640
     await sendCdp('Emulation.setDeviceMetricsOverride', {
