@@ -11,8 +11,129 @@
  */
 const MAX_TEXT = 3500;
 const MAX_BODY_BYTES = 32 * 1024;
+const DB_PERSIST_TIMEOUT_MS = 2500;
 const ALLOWED_TAG = /^<\/?(b|i|u|s|code)>$/i;
 const TOKEN_RE = /<\/?[a-zA-Z][^<>]*>|<|>|&(?:lt|gt|amp|quot|#\d{1,7}|#x[0-9a-fA-F]{1,6});|&/g;
+
+function getBishkekDateIso(now = new Date()) {
+  const shifted = new Date(now.getTime() + 6 * 3600 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`;
+}
+
+function deriveSourceChannel(utm = {}) {
+  if (!utm || typeof utm !== 'object') return 'direct';
+  const src = String(utm.utm_source || '').trim().toLowerCase();
+  const med = String(utm.utm_medium || '').trim().toLowerCase();
+  if (utm.fbclid || src === 'meta' || src === 'meta_ads' || src === 'fb' || src === 'ig_ads' || (src === 'ig' && med === 'paid')) {
+    return 'meta_ads';
+  }
+  if (src === 'ig' || src === 'instagram' || src === 'ig_dm' || src === 'reels') {
+    return 'instagram_organic';
+  }
+  if (src === 'lalafo') return 'lalafo';
+  if (src === 'whatsapp' || src === 'wa') return 'whatsapp';
+  if (src === 'blogger' || src === 'influencer' || med === 'influencer') return 'blogger';
+  if (src === 'referral' || med === 'referral') return 'referral';
+  if (utm.gclid || src === 'google' || med === 'organic') return 'google_seo';
+  if (src) return src.slice(0, 64);
+  return 'direct';
+}
+
+function inferSku(modelName = '', packageName = '') {
+  const m = String(modelName || '').toLowerCase();
+  const p = String(packageName || '').toLowerCase();
+  const isPlus = p.includes('плюс') || p.includes('plus');
+  if (m.includes('compact') || m.includes('6614')) return 'AR-6614';
+  if (m.includes('pro') || m.includes('669')) return isPlus ? 'AR-669-PLUS' : 'AR-669';
+  if (m.includes('sense') || m.includes('6662')) return isPlus ? 'AR-6662-PLUS' : 'AR-6662';
+  if (m.includes('фильтр') || m.includes('картридж') || m.includes('filter')) return 'FILTER-AR6662';
+  return null;
+}
+
+async function persistOrderToNeon(body, { isWhatsAppClick }) {
+  const dbUrl = String(process.env.DATABASE_URL || '').trim();
+  if (!dbUrl) return { skipped: true };
+
+  const { neon } = require('@neondatabase/serverless');
+  const sql = neon(dbUrl);
+  const utm = body.utm && typeof body.utm === 'object' ? body.utm : {};
+  const todayIso = getBishkekDateIso();
+
+  if (isWhatsAppClick) {
+    const placement = String(body.placement || 'main').slice(0, 120);
+    await sql`
+      INSERT INTO web_events (
+        event_date, event_type, path, utm_source, utm_medium, utm_campaign, device_type, is_demo
+      ) VALUES (
+        ${todayIso}, 'whatsapp_click', ${'/' + placement},
+        ${utm.utm_source ? String(utm.utm_source).slice(0, 100) : null},
+        ${utm.utm_medium ? String(utm.utm_medium).slice(0, 100) : null},
+        ${utm.utm_campaign ? String(utm.utm_campaign).slice(0, 150) : null},
+        null, false
+      )
+    `;
+    return { ok: true, kind: 'web_event' };
+  }
+
+  const modelName = String(body.model || body.modelName || '').trim().slice(0, 120) || null;
+  const packageName = String(body.package || body.packageName || '').trim().slice(0, 80) || null;
+  const sku = inferSku(modelName, packageName);
+  const quotedAmount = Number(body.total_amount ?? body.totalAmount);
+  const safeAmount = Number.isFinite(quotedAmount) && quotedAmount >= 0 ? quotedAmount : null;
+  const sourceChannel = deriveSourceChannel(utm);
+
+  await sql`
+    INSERT INTO leads (
+      lead_date, source_channel, form_source, customer_name, phone, district,
+      sku, model_name, package_name, quoted_amount_kgs, payment_method,
+      utm_source, utm_medium, utm_campaign, utm_content, utm_term, status, is_demo
+    ) VALUES (
+      ${todayIso},
+      ${sourceChannel},
+      ${body.source ? String(body.source).slice(0, 100) : 'Сайт'},
+      ${body.customer_name ? String(body.customer_name).slice(0, 120) : null},
+      ${body.phone ? String(body.phone).slice(0, 40) : null},
+      ${body.district ? String(body.district).slice(0, 120) : null},
+      ${sku},
+      ${modelName},
+      ${packageName},
+      ${safeAmount},
+      ${body.payment_method ? String(body.payment_method).slice(0, 60) : null},
+      ${utm.utm_source ? String(utm.utm_source).slice(0, 100) : null},
+      ${utm.utm_medium ? String(utm.utm_medium).slice(0, 100) : null},
+      ${utm.utm_campaign ? String(utm.utm_campaign).slice(0, 150) : null},
+      ${utm.utm_content ? String(utm.utm_content).slice(0, 150) : null},
+      ${utm.utm_term ? String(utm.utm_term).slice(0, 150) : null},
+      'new',
+      false
+    )
+  `;
+  return { ok: true, kind: 'lead' };
+}
+
+function persistWithTimeout(body, meta) {
+  if (!String(process.env.DATABASE_URL || '').trim()) {
+    return Promise.resolve({ skipped: true });
+  }
+  let timer = null;
+  const timeoutPromise = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      console.error('[order] Neon persist timed out after', DB_PERSIST_TIMEOUT_MS, 'ms');
+      resolve({ ok: false, timeout: true });
+    }, DB_PERSIST_TIMEOUT_MS);
+  });
+  const writePromise = Promise.resolve()
+    .then(() => persistOrderToNeon(body, meta))
+    .catch((err) => {
+      console.error('[order] Neon persist failed:', err && err.message ? err.message : err);
+      return { ok: false };
+    })
+    .finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  return Promise.race([writePromise, timeoutPromise]);
+}
 
 function escapeHtml(str) {
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -135,6 +256,19 @@ module.exports = async function handler(req, res) {
   }
 
   const html = sanitizeTelegramHtml(rawText);
+  const dbPromise = persistWithTimeout(body, { isWhatsAppClick });
+
+  if (process.env.VERCEL) {
+    try {
+      const { waitUntil } = require('@vercel/functions');
+      if (typeof waitUntil === 'function') {
+        waitUntil(dbPromise);
+      }
+    } catch (_err) {
+      // Fallback: завершится через Promise.allSettled ниже
+    }
+  }
+
   try {
     let tgRes = await sendToTelegram(token, chatId, html, 'HTML');
     if (tgRes.status === 400) {
@@ -144,9 +278,15 @@ module.exports = async function handler(req, res) {
     if (!tgRes.ok) {
       console.error('[order] Telegram responded', tgRes.status, 'Lead:', toPlainText(html));
     }
+    if (!process.env.VERCEL) {
+      await dbPromise;
+    }
     return send(tgRes.ok ? 200 : 502, { ok: tgRes.ok });
   } catch (_err) {
     console.error('[order] Telegram request failed. Lead:', toPlainText(html));
+    if (!process.env.VERCEL) {
+      await dbPromise;
+    }
     return send(502, { ok: false });
   }
 };
@@ -154,3 +294,5 @@ module.exports = async function handler(req, res) {
 module.exports.sanitizeTelegramHtml = sanitizeTelegramHtml;
 module.exports.toPlainText = toPlainText;
 module.exports.isForeignOrigin = isForeignOrigin;
+module.exports.deriveSourceChannel = deriveSourceChannel;
+module.exports.inferSku = inferSku;

@@ -6,3 +6,12 @@ _tmp*
 *.log
 .DS_Store
 Thumbs.db
+factory/media/
+factory/secrets/
+factory/node_modules/
+factory/whisper-cpp/
+factory/reports/*.tmp
+analytics/exports/
+analytics/.venv/
+analytics/__pycache__/
+

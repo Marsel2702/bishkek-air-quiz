@@ -3,8 +3,13 @@ server.js
 .env
 .env.*
 README.md
+AGENTS.md
+.agents/
 reels/
 marketing/
 lalafo/
+tests/
+.claude/
 factory/
-
+admin/
+analytics/

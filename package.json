@@ -8,6 +8,16 @@
     "start": "node server.js",
     "test": "node --test test.js",
     "test:factory": "node --test factory/tests/factory.test.ts",
-    "f": "node factory/cli/index.ts"
+    "f": "node factory/cli/index.ts",
+    "admin:dev": "npm --prefix admin run dev",
+    "admin:build": "npm --prefix admin run build",
+    "admin:typecheck": "npm --prefix admin run typecheck",
+    "admin:test": "npm --prefix admin test",
+    "admin:setup-auth": "npm --prefix admin run setup:auth",
+    "admin:db:init": "npm --prefix admin run db:init"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/functions": "^3.12.0"
   }
 }

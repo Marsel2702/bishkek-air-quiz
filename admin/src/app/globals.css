@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #ffffff;
+  --surface: #f3f4f3;
+  --border: #e1e4e2;
+  --ink: #111312;
+  --muted: #575c59;
+  --brand: #17603a;
+  --brand-hover: #124d2f;
+  --brand-soft: #eef5f0;
+  --danger: #a70e1c;
+  --danger-soft: #fdf2f3;
+  --radius: 12px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-golos), system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--brand);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.aera-card {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.aera-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.aera-btn-primary {
+  background-color: var(--brand);
+  color: #ffffff;
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.aera-btn-primary:hover:not(:disabled) {
+  background-color: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+.aera-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.aera-btn-outline {
+  background-color: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.aera-btn-outline:hover:not(:disabled) {
+  background-color: var(--surface);
+  border-color: #c8ceca;
+}
+
+.aera-input {
+  width: 100%;
+  background-color: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 150ms ease;
+}
+
+.aera-input:focus {
+  border-color: var(--brand);
+}
