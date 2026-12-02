@@ -2,12 +2,77 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://aera-kg.vercel.app/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://aera-kg.vercel.app/quiz</loc>
-    <lastmod>2026-11-28</lastmod>
+    <loc>https://aera-kg.vercel.app/kg</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/compact</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/sense</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/pro-x</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/filters</loc>
+    <lastmod>2026-12-02</lastmod>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/delivery</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/quiz</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog/kak-vybrat-ochistitel-po-ploshchadi</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog/pomogaet-li-ochistitel-ot-smoga</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog/hepa-h13-chto-eto</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog/ochistitel-dlya-detskoy</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog/kogda-menyat-filtr-ochistitelya</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://aera-kg.vercel.app/blog/skolko-elektrichestva-potreblyaet-ochistitel</loc>
+    <lastmod>2026-12-02</lastmod>
+    <priority>0.7</priority>
   </url>
 </urlset>

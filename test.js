@@ -559,7 +559,7 @@ test('Приоритет 2 и 3.4: SEO мета-теги Open Graph, Twitter Car
   assert.match(html, /rel="icon"\s+type="image\/svg\+xml"\s+href="\/assets\/favicon\.svg"/);
   assert.match(html, /rel="manifest"\s+href="\/manifest\.json"/);
 
-  // 2. Валидация Schema.org JSON-LD (Store + Product/AggregateOffer KGS)
+  // 2. Валидация Schema.org JSON-LD (Store + 3 отдельных Product + FAQPage)
   const jsonLdMatch = html.match(/<script type="application\/ld\+json" id="schema-jsonld">([\s\S]*?)<\/script>/);
   assert.ok(jsonLdMatch, 'В index.html должен присутствовать блок #schema-jsonld');
   const schemaData = JSON.parse(jsonLdMatch[1]);
@@ -567,19 +567,35 @@ test('Приоритет 2 и 3.4: SEO мета-теги Open Graph, Twitter Car
   assert.ok(Array.isArray(schemaData['@graph']));
 
   const storeNode = schemaData['@graph'].find((n) => n['@type'] === 'Store');
-  const productNode = schemaData['@graph'].find((n) => n['@type'] === 'Product');
+  const productNodes = schemaData['@graph'].filter((n) => n['@type'] === 'Product');
+  const faqNode = schemaData['@graph'].find((n) => n['@type'] === 'FAQPage');
 
   assert.ok(storeNode, 'JSON-LD должен содержать Store');
   assert.equal(storeNode.address.addressLocality, 'Бишкек');
   assert.equal(storeNode.currenciesAccepted, 'KGS');
   assert.equal(storeNode.telephone, '+996706152244');
 
-  assert.ok(productNode, 'JSON-LD должен содержать Product');
-  assert.equal(productNode.offers['@type'], 'AggregateOffer');
-  assert.equal(productNode.offers.priceCurrency, 'KGS');
-  assert.equal(productNode.offers.lowPrice, '3990');
-  assert.equal(productNode.offers.highPrice, '8780');
-  assert.equal(productNode.offers.availability, 'https://schema.org/InStock');
+  assert.equal(productNodes.length, 3, 'JSON-LD должен содержать 3 отдельных Product');
+  const compactSchema = productNodes.find((n) => n.sku === 'AR-6614');
+  const senseSchema = productNodes.find((n) => n.sku === 'AR-6662');
+  const proxSchema = productNodes.find((n) => n.sku === 'AR-669');
+  assert.equal(compactSchema.offers.price, '3990');
+  assert.equal(senseSchema.offers[0].price, '5490');
+  assert.equal(proxSchema.offers[0].price, '7990');
+
+  assert.ok(faqNode && Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length >= 4, 'JSON-LD должен содержать FAQPage');
+
+  // Пререндер карточек в HTML, синонимы и hreflang
+  const modelsBlockMatch = html.match(/<div id="vb-models" class="models-grid">([\s\S]*?)<\/section>/);
+  assert.ok(modelsBlockMatch, 'В index.html должен быть блок #vb-models');
+  assert.equal((modelsBlockMatch[1].match(/<article\b/g) || []).length, 3, 'В статичном HTML #vb-models должно быть 3 карточки');
+  assert.ok(modelsBlockMatch[1].includes('href="/compact"'));
+  assert.ok(modelsBlockMatch[1].includes('href="/sense"'));
+  assert.ok(modelsBlockMatch[1].includes('href="/pro-x"'));
+  for (const kw of ['воздухоочиститель', 'для квартиры', 'для дома', 'от пыли', 'цена']) {
+    assert.ok(html.toLowerCase().includes(kw), `В index.html должен встречаться ключ "${kw}"`);
+  }
+  assert.match(html, /hreflang="ky"\s+href="https:\/\/aera-kg\.vercel\.app\/kg"/);
 
   // 3. Проверка manifest.json и всех локальных PNG/JPG/SVG-ассетов в /assets/
   const manifestRaw = fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8');
@@ -662,6 +678,86 @@ test('Продакшен-дизайн: соблюдены правила диз�
     const fullPath = path.join(__dirname, file);
     assert.ok(fs.existsSync(fullPath), `Файл WebP должен существовать: ${file}`);
     assert.ok(fs.statSync(fullPath).size > 1000, `Файл ${file} не должен быть пустым`);
+  }
+});
+
+test('SEO-страницы (Compact, Sense, Pro X, Фильтры, Доставка и 6 статей): мета-теги, Schema.org, запреты и внутренние ссылки', () => {
+  const pages = [
+    { file: 'index.html', canonical: 'https://aera-kg.vercel.app/' },
+    { file: 'kg.html', canonical: 'https://aera-kg.vercel.app/kg' },
+    { file: 'quiz.html', canonical: 'https://aera-kg.vercel.app/quiz' },
+    { file: 'compact.html', canonical: 'https://aera-kg.vercel.app/compact' },
+    { file: 'sense.html', canonical: 'https://aera-kg.vercel.app/sense' },
+    { file: 'pro-x.html', canonical: 'https://aera-kg.vercel.app/pro-x' },
+    { file: 'filters.html', canonical: 'https://aera-kg.vercel.app/filters' },
+    { file: 'delivery.html', canonical: 'https://aera-kg.vercel.app/delivery' },
+    { file: 'blog/index.html', canonical: 'https://aera-kg.vercel.app/blog' },
+    { file: 'blog/kak-vybrat-ochistitel-po-ploshchadi.html', canonical: 'https://aera-kg.vercel.app/blog/kak-vybrat-ochistitel-po-ploshchadi' },
+    { file: 'blog/pomogaet-li-ochistitel-ot-smoga.html', canonical: 'https://aera-kg.vercel.app/blog/pomogaet-li-ochistitel-ot-smoga' },
+    { file: 'blog/hepa-h13-chto-eto.html', canonical: 'https://aera-kg.vercel.app/blog/hepa-h13-chto-eto' },
+    { file: 'blog/ochistitel-dlya-detskoy.html', canonical: 'https://aera-kg.vercel.app/blog/ochistitel-dlya-detskoy' },
+    { file: 'blog/kogda-menyat-filtr-ochistitelya.html', canonical: 'https://aera-kg.vercel.app/blog/kogda-menyat-filtr-ochistitelya' },
+    { file: 'blog/skolko-elektrichestva-potreblyaet-ochistitel.html', canonical: 'https://aera-kg.vercel.app/blog/skolko-elektrichestva-potreblyaet-ochistitel' }
+  ];
+
+  const sitemapXml = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
+  const forbiddenSeo = [
+    /•/,
+    /→/,
+    /тих/i,
+    /реальн/i,
+    /\d+%/,
+    /лечит|вылечит|излечивает|избавит от астмы/i,
+    /4\s*990|5\s*440|7\s*290|7\s*740|\b450\s*сом|\b950\s*сом/
+  ];
+
+  for (const page of pages) {
+    const fullPath = path.join(__dirname, page.file);
+    assert.ok(fs.existsSync(fullPath), `Страница должна существовать: ${page.file}`);
+    const html = fs.readFileSync(fullPath, 'utf8');
+
+    const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+    assert.ok(titleMatch, `${page.file}: должен быть <title>`);
+    assert.ok(titleMatch[1].length >= 50 && titleMatch[1].length <= 60, `${page.file}: title длина ${titleMatch[1].length}`);
+
+    const descMatch = html.match(/name="description"\s+content="([^"]+)"/);
+    assert.ok(descMatch, `${page.file}: должен быть meta description`);
+    assert.ok(descMatch[1].length >= 140 && descMatch[1].length <= 160, `${page.file}: description длина ${descMatch[1].length}`);
+
+    const h1s = html.match(/<h1[\s>][\s\S]*?<\/h1>/g) || [];
+    assert.equal(h1s.length, 1, `${page.file}: должен быть ровно один <h1>`);
+
+    assert.ok(html.includes(`<link rel="canonical" href="${page.canonical}"`), `${page.file}: canonical ${page.canonical}`);
+    assert.match(html, /GTM-TJKWP9MD/, `${page.file}: GTM`);
+    assert.match(html, /1691984986055576/, `${page.file}: Meta Pixel`);
+
+    const ldMatch = html.match(/<script type="application\/ld\+json" id="schema-jsonld">([\s\S]*?)<\/script>/);
+    assert.ok(ldMatch, `${page.file}: JSON-LD`);
+    assert.doesNotThrow(() => JSON.parse(ldMatch[1]), `${page.file}: валидный JSON-LD`);
+
+    for (const pat of forbiddenSeo) {
+      assert.equal(pat.test(html), false, `${page.file}: не должно содержать ${pat}`);
+    }
+
+    assert.equal(
+      /<img[^>]+(?:aera-compact|aera-sense|aera-prox|filter-hepa)[^>]*alt=""/i.test(html),
+      false,
+      `${page.file}: у фото товаров не должно быть пустого alt=""`
+    );
+
+    // Проверка всех внутренних ссылок href="/..."
+    const internalHrefs = [...html.matchAll(/href="(\/[^"#?]*)(?:[#?][^"]*)?"/g)].map((m) => m[1]);
+    for (const rel of internalHrefs) {
+      if (rel === '/') continue;
+      const diskPath = path.join(__dirname, rel.replace(/^\/+/, ''));
+      const resolved =
+        fs.existsSync(diskPath) ||
+        fs.existsSync(diskPath + '.html') ||
+        fs.existsSync(path.join(diskPath, 'index.html'));
+      assert.ok(resolved, `${page.file}: внутренняя ссылка ${rel} должна существовать`);
+    }
+
+    assert.ok(sitemapXml.includes(`<loc>${page.canonical}</loc>`), `sitemap.xml должен содержать ${page.canonical}`);
   }
 });
 
@@ -966,7 +1062,7 @@ test('E2E в реальном браузере Chrome: референсная н
     }
 
     const d = evalResult.result.value;
-    assert.deepEqual(d.navTexts, ['Модели', 'Подбор', 'Доставка и гарантия', 'Вопросы']);
+    assert.deepEqual(d.navTexts, ['Модели', 'Подбор', 'Фильтры', 'Доставка', 'Статьи']);
     assert.equal(d.desktopDocScrollW, d.desktopDocClientW, 'На десктопе 1280px не должно быть горизонтального скролла');
     assert.equal(d.bodyBg, 'rgb(255, 255, 255)');
     assert.deepEqual(d.brokenImages, [], `Все изображения главной должны загрузиться: ${JSON.stringify(d.brokenImages)}`);
@@ -1056,7 +1152,7 @@ test('E2E в реальном браузере Chrome: референсная н
         const deepModalOpen = Boolean(modal && modal.open);
         const deepTitle = document.getElementById('vb-p-title').textContent.trim();
         const deepPrice = document.getElementById('vb-p-price').textContent.trim();
-        const modelLinks = Array.from(document.querySelectorAll('#vb-models [data-details][href]')).map(a => a.getAttribute('href'));
+        const modelLinks = Array.from(document.querySelectorAll('#vb-models a.link[href]')).map(a => a.getAttribute('href'));
         modal.close();
 
         await window.__aeraApp.fetchLiveAirQuality(async () => ({
@@ -1080,9 +1176,9 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.equal(dp.deepModalOpen, true);
     assert.match(dp.deepTitle, /AERA Pro X/);
     assert.equal(dp.deepPrice, '8 780 сом');
-    assert.ok(dp.modelLinks.includes('?model=compact'));
-    assert.ok(dp.modelLinks.includes('?model=sense'));
-    assert.ok(dp.modelLinks.includes('?model=prox'));
+    assert.ok(dp.modelLinks.includes('/compact'));
+    assert.ok(dp.modelLinks.includes('/sense'));
+    assert.ok(dp.modelLinks.includes('/pro-x'));
     assert.match(dp.aqiStatus, /AQI 168/);
     assert.match(dp.aqiStatus, /89\.4 мкг\/м³/);
     assert.equal(dp.aqiLevel, 'Высокий уровень');

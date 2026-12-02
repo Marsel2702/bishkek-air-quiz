@@ -596,6 +596,7 @@
                   chat_id: telegramPayload.chat_id,
                   text: telegramPayload.text,
                   parse_mode: telegramPayload.parse_mode,
+                  source,
                   customer_name: name,
                   phone,
                   district,
@@ -951,6 +952,18 @@
     }
   };
 
+  const MODEL_PAGE_URLS = {
+    compact: '/compact',
+    sense: '/sense',
+    prox: '/pro-x'
+  };
+
+  const MODEL_ALT_TEXTS = {
+    compact: 'Воздухоочиститель AERA Compact (AR-6614) с фильтром HEPA H13 для спальни и детской до 25 м²',
+    sense: 'Воздухоочиститель AERA Sense (AR-6662) с датчиком PM2.5 и HEPA H13 для квартиры до 30 м²',
+    prox: 'Воздухоочиститель AERA Pro X (AR-669) с фильтром HEPA H13 для большого зала и дома до 50 м²'
+  };
+
   const WEBP_SOURCES = new Set([
     '/assets/hero-room.png',
     '/assets/aera-compact-main.png',
@@ -1259,22 +1272,23 @@
 
   function renderCatalog() {
       const container = doc.getElementById('vb-models');
-      if (!container) return;
+      if (!container || container.hasAttribute('data-static-catalog')) return;
 
       container.innerHTML = (siteConfig.models || [])
         .map((model, idx) => {
           const copy = VB_CONTENT[model.id] || {};
           const hitClass = model.isHit ? ' product--hit' : '';
-          const modelUrl = `?model=${encodeURIComponent(model.id)}`;
+          const modelUrl = MODEL_PAGE_URLS[model.id] || '/';
+          const altText = MODEL_ALT_TEXTS[model.id] || model.name;
           const imgAttrs = idx === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
           return `
             <article id="product-${escapeHtml(model.id)}" class="product${hitClass}" data-product="${escapeHtml(model.id)}">
               <div class="product-top">
                 ${model.isHit ? '<p class="product-hit">Хит продаж</p>' : ''}
                 <div class="product-media">
-                  ${pictureHtml(model.image, model.name, imgAttrs)}
+                  ${pictureHtml(model.image, altText, imgAttrs)}
                 </div>
-                <h3><a href="${modelUrl}" class="product-link" data-details="${escapeHtml(model.id)}">${escapeHtml(model.name)}</a></h3>
+                <h3><a href="${modelUrl}" class="product-link">${escapeHtml(model.name)}</a></h3>
                 <p class="product-area">${escapeHtml(model.specs?.area || '')}</p>
                 <p class="product-for">${escapeHtml(copy.forWhom || '')}</p>
                 <dl class="specs">
@@ -1301,7 +1315,7 @@
                 }
                 <div class="product-actions">
                   <button type="button" class="btn-dark" data-order="${escapeHtml(model.id)}">Заказать</button>
-                  <a href="${modelUrl}" class="link" data-details="${escapeHtml(model.id)}">Характеристики</a>
+                  <a href="${modelUrl}" class="link">Характеристики</a>
                 </div>
               </div>
             </article>
@@ -1542,7 +1556,7 @@
       }
       if (resultImg) {
         resultImg.src = model.image;
-        resultImg.alt = model.name;
+        resultImg.alt = MODEL_ALT_TEXTS[model.id] || model.name;
       }
 
       const titleEl = doc.getElementById('vb-result-title');
@@ -1588,7 +1602,7 @@
                 aria-pressed="${idx === modalState.galleryIndex ? 'true' : 'false'}"
                 data-p-thumb="${idx}"
               >
-                ${pictureHtml(item.src, '', 'loading="lazy" decoding="async"')}
+                ${pictureHtml(item.src, item.alt || `${model.name} — фото ${idx + 1}`, 'loading="lazy" decoding="async"')}
               </button>
             `
           )
@@ -1718,10 +1732,11 @@
 
       if (listEl) {
         if (cartState.items.length === 0) {
+          const catalogHref = doc.getElementById('vb-models-section') ? '#vb-models-section' : '/#vb-models-section';
           listEl.innerHTML = `
             <div class="cart-empty">
               <p>Корзина пуста</p>
-              <a href="#vb-models-section" class="link" id="vb-cart-empty-link">Посмотреть модели</a>
+              <a href="${catalogHref}" class="link" id="vb-cart-empty-link">Посмотреть модели</a>
             </div>
           `;
         } else {
@@ -1889,18 +1904,94 @@
         });
       });
 
-      // Клики по каталогу моделей (перехватываем <a data-details> для плавного открытия диалога, оставляя прямой URL)
+      // Клики по кнопке заказа в каталоге моделей (ссылки «Характеристики» ведут на /compact, /sense, /pro-x)
       doc.getElementById('vb-models')?.addEventListener('click', (e) => {
         const orderBtn = e.target.closest('[data-order]');
         if (orderBtn) {
           openProduct(orderBtn.getAttribute('data-order'), 'base');
+        }
+      });
+
+      // Кнопки заказа, корзины и переключатель фото на отдельных страницах моделей и фильтров
+      doc.addEventListener('click', (e) => {
+        if (!e.target || typeof e.target.closest !== 'function') return;
+
+        const thumbBtn = e.target.closest('[data-page-thumb]');
+        if (thumbBtn) {
+          const galleryEl = thumbBtn.closest('.product-page-gallery');
+          const mainMedia = galleryEl?.querySelector('.product-page-main-media');
+          const img = mainMedia?.querySelector('img');
+          const source = mainMedia?.querySelector('source');
+          const newSrc = thumbBtn.getAttribute('data-src');
+          const newWebp = thumbBtn.getAttribute('data-webp') || '';
+          const newAlt = thumbBtn.getAttribute('data-alt') || '';
+          if (img && newSrc) {
+            img.src = newSrc;
+            if (newAlt) img.alt = newAlt;
+          }
+          if (source) {
+            source.setAttribute('srcset', newWebp);
+          }
+          galleryEl?.querySelectorAll('[data-page-thumb]').forEach((b) => {
+            const active = b === thumbBtn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
           return;
         }
-        const detailsLink = e.target.closest('[data-details]');
-        if (detailsLink) {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
-          e.preventDefault();
-          openProduct(detailsLink.getAttribute('data-details'), 'base');
+
+        const addPurifierBtn = e.target.closest('[data-add-purifier]');
+        if (addPurifierBtn) {
+          const modelId = addPurifierBtn.getAttribute('data-add-purifier');
+          const pkgId = addPurifierBtn.getAttribute('data-pkg') === 'plus' ? 'plus' : 'base';
+          const model = getModelById(modelId);
+          const pkg = model?.packages?.[pkgId] || model?.packages?.base;
+          cartStore.addPurifier(modelId, pkgId, 1);
+          if (model) {
+            trackAddToCart({
+              id: model.sku || model.id,
+              name: model.name,
+              variant: pkgId,
+              price: Number(pkg?.price ?? model.price) || 0,
+              quantity: 1
+            });
+          }
+          showToast('Добавлено в корзину');
+          return;
+        }
+
+        const addFilterBtn = e.target.closest('[data-add-filter]');
+        if (addFilterBtn) {
+          const variantKey = addFilterBtn.getAttribute('data-add-filter') || 'sense';
+          const fc = siteConfig.filterCartridge || {};
+          const variant = fc.variants?.[variantKey];
+          if (variant && variant.stockCount === 0) {
+            const waUrl = buildQuickWhatsAppChatUrl(
+              `Здравствуйте! Подскажите, когда будет в наличии сменный фильтр для ${variantKey === 'compact' ? 'AERA Compact' : variantKey}`
+            );
+            if (typeof window !== 'undefined' && typeof window.open === 'function') {
+              window.open(waUrl, '_blank', 'noopener,noreferrer');
+            }
+            return;
+          }
+          const nextState = cartStore.addFilterAddon(1);
+          trackAddToCart({
+            id: variant?.sku || fc.id || 'filter-hepa-h13',
+            name: fc.shortName || 'Запасной фильтр HEPA H13',
+            variant: variantKey,
+            price: Number(variant?.standalonePrice ?? nextState.filterUnitPrice) || 1290,
+            quantity: 1
+          });
+          showToast('Фильтр добавлен в корзину');
+          return;
+        }
+
+        if (e.target.closest('#vb-models')) return;
+        const globalOrderBtn = e.target.closest('[data-order]');
+        if (globalOrderBtn) {
+          const modelId = globalOrderBtn.getAttribute('data-order');
+          const pkgId = globalOrderBtn.getAttribute('data-pkg') === 'plus' ? 'plus' : 'base';
+          openProduct(modelId, pkgId);
         }
       });
 
@@ -2256,6 +2347,118 @@
       }
     }
 
+    function initLightweightTelemetry() {
+      try {
+        if (typeof window === 'undefined' || typeof document === 'undefined' || typeof navigator === 'undefined') {
+          return;
+        }
+        if (!window.location || !/^https?:$/.test(window.location.protocol)) return;
+
+        const sendTelemetry = (payload) => {
+          try {
+            const json = JSON.stringify(payload);
+            if (typeof navigator.sendBeacon === 'function') {
+              const blob = new Blob([json], { type: 'application/json' });
+              navigator.sendBeacon('/api/collect', blob);
+            } else if (typeof fetch === 'function') {
+              fetch('/api/collect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                body: json
+              }).catch(() => {});
+            }
+          } catch (_err) {
+            // ignore
+          }
+        };
+
+        const utm = extractUtmParams();
+        let refHost = null;
+        try {
+          if (document.referrer) {
+            refHost = new URL(document.referrer).host || null;
+          }
+        } catch (_err) {
+          refHost = null;
+        }
+        const w = window.innerWidth || 1280;
+        const deviceType = w < 640 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
+        const pathVal = (window.location.pathname || '/').slice(0, 256);
+
+        sendTelemetry({
+          event_type: 'pageview',
+          path: pathVal,
+          referrer_host: refHost,
+          utm_source: utm.utm_source || null,
+          utm_medium: utm.utm_medium || null,
+          utm_campaign: utm.utm_campaign || null,
+          device_type: deviceType
+        });
+
+        if (typeof PerformanceObserver !== 'function') return;
+        let lcpMs = null;
+        let clsVal = 0;
+        let inpMs = null;
+        let vitalsSent = false;
+
+        try {
+          const lcpObs = new PerformanceObserver((list) => {
+            const entries = list.getEntries();
+            const last = entries[entries.length - 1];
+            if (last && Number.isFinite(last.startTime)) lcpMs = Math.round(last.startTime);
+          });
+          lcpObs.observe({ type: 'largest-contentful-paint', buffered: true });
+        } catch (_err) {}
+
+        try {
+          const clsObs = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if (!entry.hadRecentInput && Number.isFinite(entry.value)) {
+                clsVal = Number((clsVal + entry.value).toFixed(4));
+              }
+            }
+          });
+          clsObs.observe({ type: 'layout-shift', buffered: true });
+        } catch (_err) {}
+
+        try {
+          const inpObs = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if (Number.isFinite(entry.duration) && entry.duration > (inpMs || 0)) {
+                inpMs = Math.round(entry.duration);
+              }
+            }
+          });
+          inpObs.observe({ type: 'event', buffered: true, durationThreshold: 40 });
+        } catch (_err) {}
+
+        const flushVitals = () => {
+          if (vitalsSent) return;
+          if (lcpMs === null && clsVal === 0 && inpMs === null) return;
+          vitalsSent = true;
+          sendTelemetry({
+            event_type: 'web_vital',
+            path: pathVal,
+            utm_source: utm.utm_source || null,
+            utm_medium: utm.utm_medium || null,
+            utm_campaign: utm.utm_campaign || null,
+            device_type: deviceType,
+            lcp_ms: lcpMs,
+            cls: clsVal,
+            inp_ms: inpMs
+          });
+        };
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushVitals();
+        });
+        window.addEventListener('pagehide', flushVitals, { once: true });
+      } catch (_err) {
+        // ignore
+      }
+    }
+
     extractUtmParams();
     bindContactLinks();
     renderPriceRange();
@@ -2270,6 +2473,7 @@
     syncProfileInputsToDom();
     applyInitialDeepLinks();
     fetchLiveAirQuality();
+    initLightweightTelemetry();
 
     const api = {
       siteConfig,

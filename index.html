@@ -20,6 +20,9 @@
   <meta name="theme-color" content="#17603A" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="canonical" href="https://aera-kg.vercel.app/" />
+  <link rel="alternate" hreflang="ru" href="https://aera-kg.vercel.app/" />
+  <link rel="alternate" hreflang="ky" href="https://aera-kg.vercel.app/kg" />
+  <link rel="alternate" hreflang="x-default" href="https://aera-kg.vercel.app/" />
   <link rel="apple-touch-icon" href="/assets/favicon.svg" />
   <link rel="manifest" href="/manifest.json" />
 
@@ -44,7 +47,7 @@
   />
   <meta name="twitter:image" content="https://aera-kg.vercel.app/assets/og-image.jpg" />
 
-  <!-- Schema.org JSON-LD: Store + Product (AggregateOffer KGS) -->
+  <!-- Schema.org JSON-LD: Store + 3 Product + FAQPage -->
   <script type="application/ld+json" id="schema-jsonld">
     {
       "@context": "https://schema.org",
@@ -53,7 +56,7 @@
           "@type": "Store",
           "@id": "https://aera-kg.vercel.app/#store",
           "name": "AERA Бишкек",
-          "description": "Очистители воздуха AERA в г. Бишкек с бесплатной доставкой в день заказа и гарантией 12 месяцев.",
+          "description": "Очистители воздуха и воздухоочистители AERA для квартиры и дома в г. Бишкек с бесплатной доставкой в день заказа и гарантией 12 месяцев.",
           "url": "https://aera-kg.vercel.app/",
           "sameAs": [
             "https://www.instagram.com/aera.kg/"
@@ -75,65 +78,137 @@
         },
         {
           "@type": "Product",
-          "@id": "https://aera-kg.vercel.app/#product-lineup",
-          "name": "Очистители воздуха AERA с фильтром HEPA H13 в Бишкеке",
+          "@id": "https://aera-kg.vercel.app/compact#product",
+          "name": "Воздухоочиститель AERA Compact (AR-6614)",
+          "url": "https://aera-kg.vercel.app/compact",
           "brand": {
             "@type": "Brand",
             "name": "AERA"
           },
-          "description": "Линейка очистителей воздуха AERA Compact (AR-6614), AERA Sense (AR-6662) и AERA Pro X (AR-669) с фильтром HEPA H13 и угольным слоем.",
-          "image": "https://aera-kg.vercel.app/assets/og-image.jpg",
-          "sku": "AERA-BISHKEK-LINEUP",
+          "description": "Компактный воздухоочиститель для спальни и детской до 25 м² с фильтром HEPA H13, угольным слоем от пыли и дыма, производительность 180 м³/ч, ночной режим 28 дБ.",
+          "image": "https://aera-kg.vercel.app/assets/aera-compact-main.png",
+          "sku": "AR-6614",
           "offers": {
-            "@type": "AggregateOffer",
+            "@type": "Offer",
+            "name": "AERA Compact (AR-6614) — Базовый",
+            "sku": "AR-6614",
+            "price": "3990",
             "priceCurrency": "KGS",
-            "lowPrice": "3990",
-            "highPrice": "8780",
-            "offerCount": "5",
             "availability": "https://schema.org/InStock",
-            "offers": [
-              {
-                "@type": "Offer",
-                "name": "AERA Compact (AR-6614) — Базовый",
-                "sku": "AR-6614",
-                "price": "3990",
-                "priceCurrency": "KGS",
-                "availability": "https://schema.org/InStock"
-              },
-              {
-                "@type": "Offer",
-                "name": "AERA Sense (AR-6662) — Базовый",
-                "sku": "AR-6662",
-                "price": "5490",
-                "priceCurrency": "KGS",
-                "availability": "https://schema.org/InStock"
-              },
-              {
-                "@type": "Offer",
-                "name": "AERA Sense (AR-6662) — Плюс",
-                "sku": "AR-6662-PLUS",
-                "price": "6180",
-                "priceCurrency": "KGS",
-                "availability": "https://schema.org/InStock"
-              },
-              {
-                "@type": "Offer",
-                "name": "AERA Pro X (AR-669) — Базовый",
-                "sku": "AR-669",
-                "price": "7990",
-                "priceCurrency": "KGS",
-                "availability": "https://schema.org/InStock"
-              },
-              {
-                "@type": "Offer",
-                "name": "AERA Pro X (AR-669) — Плюс",
-                "sku": "AR-669-PLUS",
-                "price": "8780",
-                "priceCurrency": "KGS",
-                "availability": "https://schema.org/InStock"
-              }
-            ]
+            "url": "https://aera-kg.vercel.app/compact"
           }
+        },
+        {
+          "@type": "Product",
+          "@id": "https://aera-kg.vercel.app/sense#product",
+          "name": "Воздухоочиститель AERA Sense (AR-6662)",
+          "url": "https://aera-kg.vercel.app/sense",
+          "brand": {
+            "@type": "Brand",
+            "name": "AERA"
+          },
+          "description": "Воздухоочиститель для квартиры и гостиной до 30 м² с датчиком PM2.5, LCD-экраном, фильтром HEPA H13 и угольным фильтром от пыли и смога, 240 м³/ч.",
+          "image": "https://aera-kg.vercel.app/assets/aera-sense-main.png",
+          "sku": "AR-6662",
+          "offers": [
+            {
+              "@type": "Offer",
+              "name": "AERA Sense (AR-6662) — Базовый",
+              "sku": "AR-6662",
+              "price": "5490",
+              "priceCurrency": "KGS",
+              "availability": "https://schema.org/InStock",
+              "url": "https://aera-kg.vercel.app/sense"
+            },
+            {
+              "@type": "Offer",
+              "name": "AERA Sense (AR-6662) — Плюс с запасным фильтром",
+              "sku": "AR-6662-PLUS",
+              "price": "6180",
+              "priceCurrency": "KGS",
+              "availability": "https://schema.org/InStock",
+              "url": "https://aera-kg.vercel.app/sense"
+            }
+          ]
+        },
+        {
+          "@type": "Product",
+          "@id": "https://aera-kg.vercel.app/pro-x#product",
+          "name": "Воздухоочиститель AERA Pro X (AR-669)",
+          "url": "https://aera-kg.vercel.app/pro-x",
+          "brand": {
+            "@type": "Brand",
+            "name": "AERA"
+          },
+          "description": "Мощный воздухоочиститель для большого зала, студии и частного дома 30–50 м² с круговым забором воздуха, OLED-экраном, датчиком PM2.5 и фильтром HEPA H13, 320 м³/ч.",
+          "image": "https://aera-kg.vercel.app/assets/aera-prox-main.png",
+          "sku": "AR-669",
+          "offers": [
+            {
+              "@type": "Offer",
+              "name": "AERA Pro X (AR-669) — Базовый",
+              "sku": "AR-669",
+              "price": "7990",
+              "priceCurrency": "KGS",
+              "availability": "https://schema.org/InStock",
+              "url": "https://aera-kg.vercel.app/pro-x"
+            },
+            {
+              "@type": "Offer",
+              "name": "AERA Pro X (AR-669) — Плюс с запасным фильтром",
+              "sku": "AR-669-PLUS",
+              "price": "8780",
+              "priceCurrency": "KGS",
+              "availability": "https://schema.org/InStock",
+              "url": "https://aera-kg.vercel.app/pro-x"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://aera-kg.vercel.app/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Как часто менять фильтр?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Срок зависит от загрязнения воздуха и времени работы. В отопительный сезон фильтр обычно меняют раз в сезон, а если он заметно потемнел или прибор стал хуже тянуть воздух, пора менять."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Убирает ли запах печного дыма и пыль?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Комбинированный блок очищает воздух от пыли, мелких частиц PM2.5 и пыльцы с помощью слоя HEPA H13, а угольный слой поглощает часть запахов, включая запах печного дыма. При сильном задымлении держите окна закрытыми и включайте прибор на высокую скорость."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Можно ли оставлять включённым на ночь?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Да, для этого есть ночной режим с уровнем шума 28 дБ."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Сколько электричества расходует?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Мощность 35 Вт: при круглосуточной работе это 0,84 кВт·ч в сутки, около 41 сом в месяц (и около 26 сом в авторежиме) по тарифу 1,64 сом за кВт·ч."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Какая цена на воздухоочиститель для квартиры и для дома?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Цена в Бишкеке зависит от площади: AERA Compact для спальни до 25 м² стоит 3 990 сом, AERA Sense для квартиры до 30 м² — 5 490 сом (6 180 сом с запасным фильтром), AERA Pro X для зала и для дома до 50 м² — 7 990 сом (8 780 сом с запасным фильтром). Доставка по городу бесплатная в день заказа."
+              }
+            }
+          ]
         }
       ]
     }
@@ -189,12 +264,14 @@
       <nav class="site-nav" aria-label="Основная навигация">
         <a href="#vb-models-section">Модели</a>
         <a href="#pick">Подбор</a>
-        <a href="#delivery">Доставка и гарантия</a>
-        <a href="#faq">Вопросы</a>
+        <a href="/filters">Фильтры</a>
+        <a href="/delivery">Доставка</a>
+        <a href="/blog">Статьи</a>
       </nav>
 
       <div class="header-actions">
         <a href="tel:+996706152244" data-contact-phone class="header-phone">+996 (706) 15-22-44</a>
+        <a href="/kg" class="lang-switch" hreflang="ky" lang="ky" aria-label="Кыргызча версия">KG</a>
         <a
           href="https://wa.me/996706152244"
           data-contact-whatsapp
@@ -219,7 +296,7 @@
         <div class="hero-content">
           <h1>Очистители воздуха в Бишкеке с фильтром HEPA H13</h1>
           <p class="hero-lead">
-            Задерживают мелкую пыль PM2.5, пыльцу и запах печного дыма. Привезём по Бишкеку в день заказа.
+            Воздухоочистители для квартиры и для дома: задерживают мелкую пыль PM2.5, пыльцу и запах печного дыма. Привезём по Бишкеку в день заказа.
           </p>
 
           <div class="cta-row">
@@ -257,10 +334,119 @@
       <div class="container">
         <div class="section-head">
           <h2>Выберите по площади комнаты</h2>
-          <p>Главное отличие моделей — площадь, на которую рассчитан прибор.</p>
+          <p>Воздухоочиститель подбирается по площади комнаты: ниже указана актуальная цена и характеристики моделей для квартиры, спальни и частного дома.</p>
         </div>
 
-        <div id="vb-models" class="models-grid"></div>
+        <div id="vb-models" class="models-grid">
+          <article id="product-compact" class="product" data-product="compact">
+            <div class="product-top">
+              <div class="product-media">
+                <picture>
+                  <source type="image/webp" srcset="/assets/aera-compact-main.webp" />
+                  <img src="/assets/aera-compact-main.png" alt="Воздухоочиститель AERA Compact (AR-6614) с фильтром HEPA H13 для спальни и детской до 25 м²" loading="eager" fetchpriority="high" decoding="async" />
+                </picture>
+              </div>
+              <h3><a href="/compact" class="product-link">AERA Compact</a></h3>
+              <p class="product-area">До 25 м²</p>
+              <p class="product-for">Для спальни и детской</p>
+              <dl class="specs">
+                <div>
+                  <dt>Производительность</dt>
+                  <dd>180 м³/ч</dd>
+                </div>
+                <div>
+                  <dt>Шум в ночном режиме</dt>
+                  <dd>28 дБ</dd>
+                </div>
+                <div>
+                  <dt>Датчик PM2.5</dt>
+                  <dd>Нет, ручные режимы</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="product-bottom">
+              <p class="product-price">3 990 сом</p>
+              <p class="product-plus">Сменные фильтры в ближайшей поставке</p>
+              <div class="product-actions">
+                <button type="button" class="btn-dark" data-order="compact">Заказать</button>
+                <a href="/compact" class="link">Характеристики</a>
+              </div>
+            </div>
+          </article>
+
+          <article id="product-sense" class="product product--hit" data-product="sense">
+            <div class="product-top">
+              <p class="product-hit">Хит продаж</p>
+              <div class="product-media">
+                <picture>
+                  <source type="image/webp" srcset="/assets/aera-sense-main.webp" />
+                  <img src="/assets/aera-sense-main.png" alt="Воздухоочиститель AERA Sense (AR-6662) с датчиком PM2.5 и HEPA H13 для квартиры до 30 м²" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <h3><a href="/sense" class="product-link">AERA Sense</a></h3>
+              <p class="product-area">До 30 м²</p>
+              <p class="product-for">Для гостиной или однокомнатной квартиры</p>
+              <dl class="specs">
+                <div>
+                  <dt>Производительность</dt>
+                  <dd>240 м³/ч</dd>
+                </div>
+                <div>
+                  <dt>Шум в ночном режиме</dt>
+                  <dd>28 дБ</dd>
+                </div>
+                <div>
+                  <dt>Датчик PM2.5</dt>
+                  <dd>Есть, LCD-экран</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="product-bottom">
+              <p class="product-price">5 490 сом</p>
+              <p class="product-plus">С запасным фильтром — 6 180 сом</p>
+              <div class="product-actions">
+                <button type="button" class="btn-dark" data-order="sense">Заказать</button>
+                <a href="/sense" class="link">Характеристики</a>
+              </div>
+            </div>
+          </article>
+
+          <article id="product-prox" class="product" data-product="prox">
+            <div class="product-top">
+              <div class="product-media">
+                <picture>
+                  <source type="image/webp" srcset="/assets/aera-prox-main.webp" />
+                  <img src="/assets/aera-prox-main.png" alt="Воздухоочиститель AERA Pro X (AR-669) с фильтром HEPA H13 для большого зала и дома до 50 м²" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+              <h3><a href="/pro-x" class="product-link">AERA Pro X</a></h3>
+              <p class="product-area">30–50 м²</p>
+              <p class="product-for">Для зала, студии и частного дома</p>
+              <dl class="specs">
+                <div>
+                  <dt>Производительность</dt>
+                  <dd>320 м³/ч</dd>
+                </div>
+                <div>
+                  <dt>Шум в ночном режиме</dt>
+                  <dd>28 дБ</dd>
+                </div>
+                <div>
+                  <dt>Датчик PM2.5</dt>
+                  <dd>Есть, OLED-экран</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="product-bottom">
+              <p class="product-price">7 990 сом</p>
+              <p class="product-plus">С запасным фильтром — 8 780 сом</p>
+              <div class="product-actions">
+                <button type="button" class="btn-dark" data-order="prox">Заказать</button>
+                <a href="/pro-x" class="link">Характеристики</a>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -286,7 +472,7 @@
                     <span class="option-thumb">
                       <picture>
                         <source type="image/webp" srcset="/assets/aera-compact-main.webp" />
-                        <img src="/assets/aera-compact-main.png" alt="" loading="lazy" decoding="async" />
+                        <img src="/assets/aera-compact-main.png" alt="Воздухоочиститель AERA Compact для комнаты до 25 м²" loading="lazy" decoding="async" />
                       </picture>
                     </span>
                     <span class="option-text">До 25 м² — спальня, детская</span>
@@ -297,7 +483,7 @@
                     <span class="option-thumb">
                       <picture>
                         <source type="image/webp" srcset="/assets/aera-sense-main.webp" />
-                        <img src="/assets/aera-sense-main.png" alt="" loading="lazy" decoding="async" />
+                        <img src="/assets/aera-sense-main.png" alt="Воздухоочиститель AERA Sense для комнаты до 30 м²" loading="lazy" decoding="async" />
                       </picture>
                     </span>
                     <span class="option-text">25–30 м² — гостиная</span>
@@ -308,7 +494,7 @@
                     <span class="option-thumb">
                       <picture>
                         <source type="image/webp" srcset="/assets/aera-prox-main.webp" />
-                        <img src="/assets/aera-prox-main.png" alt="" loading="lazy" decoding="async" />
+                        <img src="/assets/aera-prox-main.png" alt="Воздухоочиститель AERA Pro X для комнаты 30–50 м²" loading="lazy" decoding="async" />
                       </picture>
                     </span>
                     <span class="option-text">30–50 м² — зал, студия, дом</span>
@@ -478,9 +664,9 @@
           </details>
 
           <details name="vb-faq">
-            <summary>Убирает ли запах печного дыма?</summary>
+            <summary>Убирает ли запах печного дыма и пыль?</summary>
             <div class="faq-body">
-              <p>Угольный слой фильтра поглощает часть запахов, включая запах дыма. При сильном задымлении держите окна закрытыми и включайте прибор на высокую скорость.</p>
+              <p>Комбинированный блок очищает воздух от пыли, мелких частиц PM2.5 и пыльцы с помощью слоя HEPA H13, а угольный слой поглощает часть запахов, включая запах печного дыма. При сильном задымлении держите окна закрытыми и включайте прибор на высокую скорость.</p>
             </div>
           </details>
 
@@ -495,6 +681,13 @@
             <summary>Сколько электричества расходует?</summary>
             <div class="faq-body">
               <p>Мощность 35 Вт: при круглосуточной работе это 0,84 кВт·ч в сутки, около 41 сом в месяц (и около 26 сом в авторежиме) по тарифу 1,64 сом за кВт·ч.</p>
+            </div>
+          </details>
+
+          <details name="vb-faq">
+            <summary>Какая цена на воздухоочиститель для квартиры и для дома?</summary>
+            <div class="faq-body">
+              <p>Цена в Бишкеке зависит от площади: AERA Compact для спальни до 25 м² стоит 3 990 сом, AERA Sense для квартиры до 30 м² — 5 490 сом (6 180 сом с запасным фильтром), AERA Pro X для зала и для дома до 50 м² — 7 990 сом (8 780 сом с запасным фильтром). Доставка по городу бесплатная в день заказа.</p>
             </div>
           </details>
         </div>
@@ -526,6 +719,18 @@
   </main>
 
   <footer class="site-footer">
+    <div class="container">
+      <nav class="footer-nav" aria-label="Разделы сайта">
+        <a href="/compact">AERA Compact</a>
+        <a href="/sense">AERA Sense</a>
+        <a href="/pro-x">AERA Pro X</a>
+        <a href="/filters">Сменные фильтры</a>
+        <a href="/delivery">Доставка и гарантия</a>
+        <a href="/quiz">Подбор за 3 вопроса</a>
+        <a href="/blog">Статьи о воздухе</a>
+        <a href="/kg" hreflang="ky" lang="ky">Кыргызча (аба тазалагыч)</a>
+      </nav>
+    </div>
     <div class="container footer-inner">
       <span class="footer-brand">
         <img src="/assets/avatar-mark.svg" alt="" width="26" height="26" loading="lazy" decoding="async" class="footer-avatar" />

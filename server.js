@@ -62,9 +62,14 @@ const server = http.createServer((req, res) => {
     safeRelPath = '/index.html';
   }
 
-  // Локальная эмуляция Vercel-функций (/api/order и /api/aqi)
-  if (safeRelPath === '/api/order' || safeRelPath === '/api/aqi') {
-    const fnPath = safeRelPath === '/api/order' ? './api/order.js' : './api/aqi.js';
+  // Локальная эмуляция Vercel-функций (/api/order, /api/aqi, /api/collect)
+  if (safeRelPath === '/api/order' || safeRelPath === '/api/aqi' || safeRelPath === '/api/collect') {
+    const fnMap = {
+      '/api/order': './api/order.js',
+      '/api/aqi': './api/aqi.js',
+      '/api/collect': './api/collect.js'
+    };
+    const fnPath = fnMap[safeRelPath];
     Promise.resolve()
       .then(() => require(fnPath)(req, res))
       .catch((err) => {
@@ -99,6 +104,8 @@ const server = http.createServer((req, res) => {
       return;
     }
     targetPath = path.join(targetPath, 'index.html');
+  } else if (!fs.existsSync(targetPath) && !path.extname(targetPath) && fs.existsSync(targetPath + '.html')) {
+    targetPath = targetPath + '.html';
   }
 
   if (!fs.existsSync(targetPath) || fs.statSync(targetPath).isDirectory()) {
