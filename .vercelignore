@@ -12,3 +12,4 @@
 /.claude/
 /factory/
 /analytics/
+!/admin/src/**
