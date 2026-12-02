@@ -120,8 +120,9 @@ module.exports = async function handler(req, res) {
   if (String(body.company || body.website || '').trim()) return send(200, { ok: true });
 
   const rawText = String(body.text || '').slice(0, MAX_TEXT);
+  const isWhatsAppClick = body.event_type === 'whatsapp_click';
   const phoneDigits = String(body.phone || '').replace(/\D/g, '');
-  if (!rawText.trim() || phoneDigits.length < 9 || phoneDigits.length > 15) {
+  if (!rawText.trim() || (!isWhatsAppClick && (phoneDigits.length < 9 || phoneDigits.length > 15))) {
     return send(400, { ok: false, error: 'Invalid order' });
   }
 

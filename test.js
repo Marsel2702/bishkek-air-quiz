@@ -346,6 +346,64 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
     `https://wa.me/${siteConfig.WHATSAPP_NUMBER}?text=${encodeURIComponent(expectedText)}`
   );
   assert.equal(globalThis.window.__openedUrl, result.whatsappUrl);
+
+  // 4. Клик по кнопке WhatsApp отправляет уведомление в Telegram (/api/order с event_type: whatsapp_click)
+  const waFetchCalls = [];
+  const gtagCalls = [];
+  globalThis.window.gtag = (...args) => gtagCalls.push(args);
+  app.trackWhatsAppClick('hero', {
+    force: true,
+    modelName: 'AERA Sense',
+    page: '/',
+    fetchImpl: async (url, opts) => {
+      waFetchCalls.push({ url, opts });
+      return { ok: true, status: 200 };
+    }
+  });
+  assert.deepEqual(gtagCalls, [['event', 'whatsapp_click', { button_location: 'hero' }]]);
+  assert.equal(waFetchCalls.length, 1);
+  assert.equal(waFetchCalls[0].url, siteConfig.ORDER_ENDPOINT);
+  assert.equal(waFetchCalls[0].opts.keepalive, true);
+  const waBody = JSON.parse(waFetchCalls[0].opts.body);
+  assert.equal(waBody.event_type, 'whatsapp_click');
+  assert.equal(waBody.placement, 'hero');
+  assert.match(waBody.text, /Клик по кнопке WhatsApp/);
+  assert.match(waBody.text, /Первый экран/);
+  assert.match(waBody.text, /AERA Sense/);
+
+  // 5. api/order.js принимает event_type: whatsapp_click без телефона, но отклоняет пустой заказ без телефона
+  const orderHandler = require('./api/order.js');
+  const prevToken = process.env.TELEGRAM_BOT_TOKEN;
+  const prevChat = process.env.TELEGRAM_CHAT_ID;
+  const prevFetch = globalThis.fetch;
+  try {
+    process.env.TELEGRAM_BOT_TOKEN = 'test-token';
+    process.env.TELEGRAM_CHAT_ID = '-100123';
+    const tgSent = [];
+    globalThis.fetch = async (url, opts) => {
+      tgSent.push({ url, body: JSON.parse(opts.body) });
+      return { ok: true, status: 200 };
+    };
+    const makeRes = () => {
+      const r = { statusCode: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k] = v; }, end(s) { this.body = s; } };
+      return r;
+    };
+    const waRes = makeRes();
+    await orderHandler({ method: 'POST', headers: { host: 'aera-kg.vercel.app', origin: 'https://aera-kg.vercel.app' }, body: waBody }, waRes);
+    assert.equal(waRes.statusCode, 200);
+    assert.equal(tgSent.length, 1);
+    assert.match(tgSent[0].body.text, /Клик по кнопке WhatsApp/);
+
+    const badRes = makeRes();
+    await orderHandler({ method: 'POST', headers: {}, body: { text: 'Обычный заказ без телефона' } }, badRes);
+    assert.equal(badRes.statusCode, 400);
+  } finally {
+    if (prevToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = prevToken;
+    if (prevChat === undefined) delete process.env.TELEGRAM_CHAT_ID;
+    else process.env.TELEGRAM_CHAT_ID = prevChat;
+    globalThis.fetch = prevFetch;
+  }
 });
 
 test('Аналитика: Meta Pixel (Contact, ViewContent, AddToCart), GA4 (phone_click, generate_lead) и сохранение UTM/fbclid в sessionStorage', async () => {

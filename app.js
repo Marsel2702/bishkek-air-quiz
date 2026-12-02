@@ -350,7 +350,48 @@
     }
   }
 
-  function trackWhatsAppClick(placement = 'main') {
+  const WA_PLACEMENT_LABELS = {
+    header: 'Шапка сайта',
+    hero: 'Первый экран',
+    delivery: 'Блок «Доставка и гарантия»',
+    final_cta: 'Нижний блок',
+    mobile_bar: 'Нижняя мобильная панель',
+    order_success: 'Экран после оформления заказа',
+    main: 'Кнопка на сайте'
+  };
+
+  function buildWhatsAppClickTelegramPayload({ placement = 'main', modelName = '', page = '', utm = {} } = {}) {
+    const placeLabel = WA_PLACEMENT_LABELS[placement] || placement || 'Кнопка на сайте';
+    const utmEntries = Object.entries(utm || {});
+    const utmString =
+      utmEntries.length > 0
+        ? utmEntries.map(([k, v]) => `${escapeHtml(k)}=${escapeHtml(v)}`).join(', ')
+        : 'Прямой заход (без UTM)';
+
+    const lines = [
+      '💬 <b>Клик по кнопке WhatsApp (AERA Bishkek)</b>',
+      `📍 <b>Кнопка:</b> ${escapeHtml(placeLabel)}`
+    ];
+    if (page) {
+      lines.push(`📄 <b>Страница:</b> ${escapeHtml(page)}`);
+    }
+    if (modelName) {
+      lines.push(`💨 <b>Модель в подборе:</b> ${escapeHtml(modelName)}`);
+    }
+    lines.push(`📊 <b>UTM-метки:</b> ${utmString}`);
+
+    return {
+      event_type: 'whatsapp_click',
+      placement,
+      text: lines.join('\n'),
+      parse_mode: 'HTML',
+      utm
+    };
+  }
+
+  let lastWaTelegramNotifyAt = 0;
+
+  function trackWhatsAppClick(placement = 'main', options = {}) {
     safeGtagEvent('whatsapp_click', {
       button_location: placement
     });
@@ -359,6 +400,39 @@
         content_name: 'whatsapp',
         content_category: placement
       });
+    }
+
+    if (options.sendTelegram === false) return;
+    const now = Date.now();
+    if (!options.force && now - lastWaTelegramNotifyAt < 3000) return;
+    lastWaTelegramNotifyAt = now;
+
+    const endpoint = siteConfig.ORDER_ENDPOINT;
+    const fetchFn =
+      options.fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+    if (!endpoint || !fetchFn) return;
+
+    const page =
+      options.page ||
+      (typeof window !== 'undefined' && window.location ? window.location.pathname || '/' : '');
+    const payload = buildWhatsAppClickTelegramPayload({
+      placement,
+      modelName: options.modelName || '',
+      page,
+      utm: options.utm || extractUtmParams()
+    });
+
+    try {
+      Promise.resolve(
+        fetchFn(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify(payload)
+        })
+      ).catch(() => {});
+    } catch (_err) {
+      // Не мешаем переходу в WhatsApp при сетевой ошибке
     }
   }
 
@@ -1745,7 +1819,10 @@
           else if (waLink.closest('#vb-mobile-bar')) placement = 'mobile_bar';
           else if (waLink.closest('#vb-p-success, #vb-cart-success')) placement = 'order_success';
         }
-        trackWhatsAppClick(placement);
+        const selectedModel = getModelById(quizState.modelId);
+        trackWhatsAppClick(placement, {
+          modelName: selectedModel ? selectedModel.name : ''
+        });
       });
 
       // Отслеживание кликов по номеру телефона (GA4 phone_click + Meta Pixel Contact)
@@ -2251,6 +2328,7 @@
     buildWhatsAppUrl,
     buildQuickWhatsAppChatUrl,
     buildTelegramPayload,
+    buildWhatsAppClickTelegramPayload,
     trackWhatsAppClick,
     trackPhoneClick,
     trackViewContent,
