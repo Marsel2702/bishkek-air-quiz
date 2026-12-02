@@ -128,8 +128,8 @@ export async function getIntegrationStatuses() {
   const metaAccount = Boolean(normalizeMetaAccountId(process.env.META_AD_ACCOUNT_ID));
   const ga4Prop = Boolean(String(process.env.GA4_PROPERTY_ID || "").trim());
   const gscSite = Boolean(String(process.env.GSC_SITE_URL || "https://aera-kg.vercel.app/").trim());
-  const vercelToken = Boolean(String(process.env.VERCEL_API_TOKEN || "").trim());
-  const vercelProject = Boolean(String(process.env.VERCEL_STOREFRONT_PROJECT_ID || "").trim());
+  const vercelToken = Boolean(String(process.env.AERA_VERCEL_TOKEN || process.env.VERCEL_API_TOKEN || "").trim());
+  const vercelProject = Boolean(String(process.env.AERA_VERCEL_PROJECT_ID || process.env.VERCEL_STOREFRONT_PROJECT_ID || "").trim());
   const geminiKey = Boolean(String(process.env.GEMINI_API_KEY || "").trim());
   const tgToken = Boolean(String(process.env.TELEGRAM_BOT_TOKEN || "").trim());
   const tgChat = Boolean(String(process.env.TELEGRAM_CHAT_ID || "").trim());
@@ -198,7 +198,7 @@ export async function getIntegrationStatuses() {
       name: "Vercel API (Деплои)",
       configured: vercelToken && vercelProject,
       canSync: true,
-      envHint: "VERCEL_API_TOKEN, VERCEL_STOREFRONT_PROJECT_ID",
+      envHint: "AERA_VERCEL_TOKEN, AERA_VERCEL_PROJECT_ID",
       lastRun: lastByPlatform.get("vercel") || null,
     },
     {

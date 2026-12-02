@@ -33,9 +33,9 @@
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Для GA4/GSC | JSON сервисного аккаунта в одну строку (или base64) |
 | `GA4_PROPERTY_ID` | Для GA4 | Числовой ID ресурса GA4 (напр. `412345678`) |
 | `GSC_SITE_URL` | Для GSC | URL ресурса в Search Console (напр. `https://aera-kg.vercel.app/`) |
-| `VERCEL_API_TOKEN` | Для Vercel | Токен Vercel API |
-| `VERCEL_STOREFRONT_PROJECT_ID` | Для Vercel | Project ID **проекта витрины** (начинается с `prj_...`) |
-| `VERCEL_TEAM_ID` | Опционально | Team ID, если проекты в команде Vercel |
+| `AERA_VERCEL_TOKEN` | Для Vercel | Токен Vercel API (без префикса `VERCEL_`, т.к. он зарезервирован платформой) |
+| `AERA_VERCEL_PROJECT_ID` | Для Vercel | Project ID **проекта витрины** (начинается с `prj_...`) |
+| `AERA_VERCEL_TEAM_ID` | Опционально | Team ID, если проекты в команде Vercel |
 | `TELEGRAM_BOT_TOKEN` | Для дайджеста | Тот же бот (или отдельный) для AI-отчётов |
 | `TELEGRAM_CHAT_ID` | Для дайджеста | Ваш личный Telegram Chat ID для еженедельных дайджестов |
 | `WAQI_TOKEN` | Опционально | Для ежедневного синка AQI Бишкека |
@@ -124,8 +124,8 @@ npm run admin:dev
 
 ## 6. Vercel API Token (деплои витрины)
 
-1. Откройте Vercel → **Account Settings → Tokens → Create** (Scope: ваш аккаунт/команда, Expiration: No Expiration или 1 год) → `VERCEL_API_TOKEN`.
-2. Откройте проект **витрины** (`aera-kg`) → **Settings → General → Project ID** (`prj_...`) → `VERCEL_STOREFRONT_PROJECT_ID`.
+1. Откройте Vercel → **Account Settings → Tokens → Create** (Scope: ваш аккаунт/команда, Expiration: No Expiration или 1 год) → `AERA_VERCEL_TOKEN`.
+2. Откройте проект **витрины** (`aera-kg`) → **Settings → General → Project ID** (`prj_...`) → `AERA_VERCEL_PROJECT_ID`.
 
 ---
 

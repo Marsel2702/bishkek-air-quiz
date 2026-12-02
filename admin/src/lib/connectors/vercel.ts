@@ -58,12 +58,18 @@ export function normalizeVercelDeployments(deployments: RawVercelDeployment[]) {
   return out;
 }
 
+function getVercelEnv() {
+  return {
+    token: String(process.env.AERA_VERCEL_TOKEN || process.env.VERCEL_API_TOKEN || "").trim(),
+    projectId: String(process.env.AERA_VERCEL_PROJECT_ID || process.env.VERCEL_STOREFRONT_PROJECT_ID || "").trim(),
+    teamId: String(process.env.AERA_VERCEL_TEAM_ID || process.env.VERCEL_TEAM_ID || "").trim(),
+  };
+}
+
 export async function testVercelConnection(): Promise<{ ok: boolean; message: string }> {
-  const token = String(process.env.VERCEL_API_TOKEN || "").trim();
-  const projectId = String(process.env.VERCEL_STOREFRONT_PROJECT_ID || "").trim();
-  const teamId = String(process.env.VERCEL_TEAM_ID || "").trim();
+  const { token, projectId, teamId } = getVercelEnv();
   if (!token || !projectId) {
-    return { ok: false, message: "Не заданы VERCEL_API_TOKEN или VERCEL_STOREFRONT_PROJECT_ID" };
+    return { ok: false, message: "Не заданы AERA_VERCEL_TOKEN или AERA_VERCEL_PROJECT_ID" };
   }
   const qs = new URLSearchParams({ projectId, limit: "1" });
   if (teamId) qs.set("teamId", teamId);
@@ -85,9 +91,7 @@ export async function testVercelConnection(): Promise<{ ok: boolean; message: st
 
 export async function syncVercel(): Promise<SyncResult> {
   const started = Date.now();
-  const token = String(process.env.VERCEL_API_TOKEN || "").trim();
-  const projectId = String(process.env.VERCEL_STOREFRONT_PROJECT_ID || "").trim();
-  const teamId = String(process.env.VERCEL_TEAM_ID || "").trim();
+  const { token, projectId, teamId } = getVercelEnv();
 
   if (!token || !projectId) {
     return {
@@ -95,7 +99,7 @@ export async function syncVercel(): Promise<SyncResult> {
       status: "skipped",
       rowsUpserted: 0,
       durationMs: Date.now() - started,
-      message: "VERCEL_API_TOKEN / VERCEL_STOREFRONT_PROJECT_ID не заданы",
+      message: "AERA_VERCEL_TOKEN / AERA_VERCEL_PROJECT_ID не заданы",
     };
   }
   if (!isDbConfigured()) {
