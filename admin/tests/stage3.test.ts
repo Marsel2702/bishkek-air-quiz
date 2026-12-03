@@ -10,6 +10,7 @@ import {
   MAX_TOOL_ITERATIONS,
 } from "../src/lib/ai/gemini";
 import { AI_MODEL_OPTIONS, normalizeAiModel } from "../src/lib/ai/models";
+import { buildFallbackPrompts, parsePromptSuggestions } from "../src/lib/ai/suggestions";
 import { parseDemoFlag, rowsToExcelCsv } from "../src/lib/export/csv";
 import {
   markdownToTelegramHtml,
@@ -115,4 +116,29 @@ test("AI model catalog excludes Argon/Neon and allows only free OpenRouter model
   }
   assert.equal(isOpenRouterModel("openai/gpt-4o"), false);
   assert.equal(ALLOWED_AI_MODELS.has("openai/gpt-4o"), false);
+});
+
+test("Contextual AI prompt suggestions parser and fallback handle real metrics safely", () => {
+  const fromJson = parsePromptSuggestions(
+    '```json\n["Почему вырос CPL в Meta Ads?", "Какие SKU дали максимум маржи?", "Как поднять SEO-запрос в ТОП-3?", "Как AQI повлиял на лиды?"]\n```',
+  );
+  assert.equal(fromJson.length, 4);
+  assert.equal(fromJson[0], "Почему вырос CPL в Meta Ads?");
+
+  const fromLines = parsePromptSuggestions(
+    "1. Где сейчас максимальный расход в Meta Ads?\n2. Почему нет закрытых продаж по лидам?",
+  );
+  assert.equal(fromLines.length, 2);
+
+  const fallback = buildFallbackPrompts({
+    kpi: { current: { orders: 0, adSpendKgs: 1850, avgAqi: 142 } },
+    meta: { campaigns: [{ campaignName: "Reels Smog Test", stopLossTriggered: true }] },
+    leadsPipe: { totalLeads: 7 },
+    seo: { opportunities: [{ query: "очиститель воздуха бишкек" }] },
+  });
+  assert.equal(fallback.length, 4);
+  assert.ok(fallback[0].includes("Reels Smog Test"));
+  assert.ok(fallback[1].includes("7 лидов"));
+  assert.ok(fallback[2].includes("очиститель воздуха бишкек"));
+  assert.ok(fallback[3].includes("142"));
 });

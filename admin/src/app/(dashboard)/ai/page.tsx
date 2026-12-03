@@ -5,6 +5,7 @@ import {
   AlertCircle,
   CheckCircle2,
   FileText,
+  RefreshCw,
   Send,
   Sparkles,
   Trash2,
@@ -105,7 +106,35 @@ export default function AiAnalystPage() {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [quickPrompts, setQuickPrompts] = useState<string[]>(QUICK_PROMPTS);
+  const [promptsLoading, setPromptsLoading] = useState(false);
+  const [promptsMeta, setPromptsMeta] = useState<{ source: string; model: string | null } | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const loadSuggestions = useCallback(
+    async (forceRefresh = false) => {
+      setPromptsLoading(true);
+      try {
+        const qs = new URLSearchParams({
+          from,
+          to,
+          demo: String(isDemo),
+        });
+        if (forceRefresh) qs.set("refresh", "1");
+        const res = await fetch(`/api/ai/suggestions?${qs.toString()}`);
+        const json = await res.json();
+        if (res.ok && Array.isArray(json.prompts) && json.prompts.length > 0) {
+          setQuickPrompts(json.prompts);
+          setPromptsMeta({ source: json.source || "fallback", model: json.model || null });
+        }
+      } catch {
+        // keep current prompts
+      } finally {
+        setPromptsLoading(false);
+      }
+    },
+    [from, to, isDemo],
+  );
 
   const loadReports = useCallback(async () => {
     try {
@@ -136,6 +165,10 @@ export default function AiAnalystPage() {
     loadReports();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDemo]);
+
+  useEffect(() => {
+    loadSuggestions(false);
+  }, [loadSuggestions]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -372,8 +405,27 @@ export default function AiAnalystPage() {
                   Задайте любой вопрос о продажах, рекламе Meta Ads, трафике GA4, позициях в Google или влиянии смога AQI —
                   модель сама запросит нужные цифры из вашей БД и посчитает ответ.
                 </p>
+                <div className="flex items-center justify-between gap-2 text-[12px] text-[#575C59]">
+                  <span>
+                    {promptsLoading
+                      ? "Подбираем актуальные вопросы по метрикам (OpenRouter Free)…"
+                      : promptsMeta?.source === "openrouter_free"
+                        ? `Актуальные вопросы по вашим данным · OpenRouter Free${promptsMeta.model ? ` (${promptsMeta.model})` : ""}`
+                        : "Актуальные вопросы по текущему периоду"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => loadSuggestions(true)}
+                    disabled={promptsLoading || streaming}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-[8px] border border-[#E1E4E2] bg-white hover:bg-[#F3F4F3] text-[12px] text-[#111312] cursor-pointer disabled:opacity-50"
+                    title="Сгенерировать новые вопросы по текущим данным"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${promptsLoading ? "animate-spin" : ""}`} />
+                    <span>Обновить</span>
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-2">
-                  {QUICK_PROMPTS.map((q) => (
+                  {quickPrompts.map((q) => (
                     <button
                       key={q}
                       type="button"
