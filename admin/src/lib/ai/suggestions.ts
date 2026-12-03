@@ -103,6 +103,109 @@ export function buildFallbackPrompts(snapshot: {
   return out.slice(0, 4);
 }
 
+function buildCompactMetricsContext(snapshot: {
+  kpi?: Record<string, unknown>;
+  channels?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
+  skus?: Record<string, unknown>;
+  seo?: Record<string, unknown>;
+  leadsPipe?: Record<string, unknown>;
+}): string {
+  const cur = (snapshot.kpi?.current ?? {}) as Record<string, unknown>;
+  const campaigns = Array.isArray(snapshot.meta?.campaigns)
+    ? (snapshot.meta.campaigns as Array<Record<string, unknown>>).slice(0, 5).map((c) => ({
+        name: c.campaignName,
+        spendKgs: c.spendKgs,
+        leads: c.leads,
+        cplKgs: c.cplKgs,
+        stopLoss: c.stopLossTriggered,
+      }))
+    : [];
+  const topSeo = Array.isArray(snapshot.seo?.opportunities)
+    ? (snapshot.seo.opportunities as Array<Record<string, unknown>>).slice(0, 5).map((q) => ({
+        query: q.query,
+        impressions: q.impressions,
+        pos: q.position,
+      }))
+    : [];
+  const skus = Array.isArray(snapshot.skus?.items)
+    ? (snapshot.skus.items as Array<Record<string, unknown>>).slice(0, 5).map((s) => ({
+        sku: s.skuCode,
+        qty: s.qty,
+        netProfitKgs: s.netProfitKgs,
+      }))
+    : [];
+
+  return JSON.stringify({
+    kpi: {
+      revenueKgs: cur.revenueKgs ?? 0,
+      netProfitKgs: cur.netProfitKgs ?? 0,
+      orders: cur.orders ?? 0,
+      leads: cur.leads ?? 0,
+      adSpendKgs: cur.adSpendKgs ?? 0,
+      romiPct: cur.romiPct ?? null,
+      sessions: cur.sessions ?? 0,
+      avgAqi: cur.avgAqi ?? null,
+    },
+    metaCampaigns: campaigns,
+    skus,
+    seoTop: topSeo,
+    leadsTotal: snapshot.leadsPipe?.totalLeads ?? 0,
+  });
+}
+
+async function requestOpenRouterSuggestions(params: {
+  apiKey: string;
+  siteUrl: string;
+  model: string;
+  prompt: string;
+}): Promise<{ prompts: string[]; model: string } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        "HTTP-Referer": params.siteUrl,
+        "X-Title": "AERA Bishkek Admin",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: params.model,
+        messages: [
+          {
+            role: "system",
+            content:
+              'Отвечай ТОЛЬКО валидным JSON-массивом из 4 коротких вопросов на русском языке без рассуждений и без лишнего текста: ["Вопрос 1?", "Вопрос 2?", "Вопрос 3?", "Вопрос 4?"]',
+          },
+          { role: "user", content: params.prompt },
+        ],
+        reasoning: { enabled: false },
+        max_tokens: 600,
+        temperature: 0.4,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      model?: string;
+      choices?: Array<{ message?: { content?: string | null } }>;
+    };
+    const content = String(json.choices?.[0]?.message?.content || "").trim();
+    const parsed = parsePromptSuggestions(content);
+    if (parsed.length >= 2) {
+      return { prompts: parsed, model: json.model || params.model };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function generateContextualPrompts(params: {
   from: string;
   to: string;
@@ -160,64 +263,38 @@ export async function generateContextualPrompts(params: {
   const siteUrl = String(process.env.ADMIN_BASE_URL || "https://aera-admin-one.vercel.app").trim();
   const nowStr = formatBishkekDateTime();
 
+  const compactMetrics = buildCompactMetricsContext(snapshot);
   const prompt = [
-    `Ты — AI-аналитик магазина очистителей воздуха AERA Bishkek (@aera.kg, Бишкек). Время: ${nowStr}.`,
-    `Период дашборда: ${params.from} — ${params.to} (${params.isDemo ? "демо" : "боевые данные"}).`,
-    "Ниже — актуальный JSON-срез метрик проекта из БД:",
-    JSON.stringify(snapshot).slice(0, 9000),
-    "",
-    "Сформулируй РОВНО 4 коротких, острых и полезных вопроса на русском языке (по 45–105 символов каждый), которые владельцу AERA Bishkek стоит задать AI-аналитику прямо сейчас, исходя из реальных цифр выше (конкретные кампании, CPL/стоп-лосс, SKU, трафик GA4, запросы GSC, лиды, AQI).",
-    "Если по какому-то разделу данных пока 0 — не выдумывай цифры, а предложи практичный вопрос по тому, где данные есть, или как разогнать этот канал.",
-    'Верни ТОЛЬКО валидный JSON-массив из 4 строк без пояснений: ["Вопрос 1?", "Вопрос 2?", "Вопрос 3?", "Вопрос 4?"]',
+    `Магазин очистителей воздуха AERA Bishkek (@aera.kg, Бишкек). Время: ${nowStr}.`,
+    `Период: ${params.from} — ${params.to} (${params.isDemo ? "демо" : "боевые данные"}).`,
+    `Метрики: ${compactMetrics}`,
+    "Дай РОВНО 4 коротких актуальных вопроса на русском (45–100 символов каждый) для AI-аналитика по этим реальным данным (кампании Meta Ads, CPL, SKU, трафик, SEO, лиды, AQI).",
+    'Формат ответа — ТОЛЬКО JSON-массив из 4 строк: ["Вопрос 1?", "Вопрос 2?", "Вопрос 3?", "Вопрос 4?"]',
   ].join("\n");
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 40_000);
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "HTTP-Referer": siteUrl,
-        "X-Title": "AERA Bishkek Admin",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openrouter/free",
-        messages: [{ role: "user", content: prompt }],
-        max_tokens: 2048,
-        temperature: 0.4,
-      }),
-      signal: controller.signal,
-    });
+  const aiResult =
+    (await requestOpenRouterSuggestions({ apiKey, siteUrl, model: "openrouter/free", prompt })) ||
+    (await requestOpenRouterSuggestions({
+      apiKey,
+      siteUrl,
+      model: "google/gemma-4-31b-it:free",
+      prompt,
+    }));
 
-    if (res.ok) {
-      const json = (await res.json()) as {
-        model?: string;
-        choices?: Array<{ message?: { content?: string | null } }>;
-      };
-      const content = String(json.choices?.[0]?.message?.content || "").trim();
-      const parsed = parsePromptSuggestions(content);
-      if (parsed.length >= 2) {
-        const result: CachedSuggestions = {
-          prompts: parsed,
-          source: "openrouter_free",
-          model: json.model || "openrouter/free",
-          expiresAt: now + CACHE_TTL_MS,
-        };
-        suggestionsCache.set(cacheKey, result);
-        return {
-          prompts: result.prompts,
-          source: result.source,
-          model: result.model,
-          cached: false,
-        };
-      }
-    }
-  } catch {
-    // fallback below
-  } finally {
-    clearTimeout(timer);
+  if (aiResult) {
+    const result: CachedSuggestions = {
+      prompts: aiResult.prompts,
+      source: "openrouter_free",
+      model: aiResult.model,
+      expiresAt: now + CACHE_TTL_MS,
+    };
+    suggestionsCache.set(cacheKey, result);
+    return {
+      prompts: result.prompts,
+      source: result.source,
+      model: result.model,
+      cached: false,
+    };
   }
 
   return {
