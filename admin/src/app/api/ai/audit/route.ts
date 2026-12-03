@@ -4,7 +4,7 @@ import { resolveDateRange } from "@/lib/analytics/metrics";
 import { requireAuth } from "@/lib/auth/guard";
 import { classifyGeminiError, runPeriodAudit } from "@/lib/ai/gemini";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const auditSchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

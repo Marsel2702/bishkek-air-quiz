@@ -172,7 +172,7 @@ export async function generateContextualPrompts(params: {
   ].join("\n");
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 24_000);
+  const timer = setTimeout(() => controller.abort(), 40_000);
   try {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",

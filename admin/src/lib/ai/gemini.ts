@@ -204,7 +204,7 @@ async function callOpenRouter(params: {
   const siteUrl = String(process.env.ADMIN_BASE_URL || "https://aera-admin-one.vercel.app").trim();
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45_000);
+  const timer = setTimeout(() => controller.abort(), 120_000);
   try {
     const body: Record<string, unknown> = {
       model: params.model,
@@ -262,8 +262,27 @@ async function runOpenRouterChatTurn(params: {
     return;
   }
 
+  // Предзагружаем базовый срез метрик из БД параллельно (~250 мс), чтобы медленные reasoning-модели
+  // (например, Nemotron 3 Ultra) могли ответить за 1 проход без 3–4 долгих раундов tool_calls.
+  const ctx = { defaultFrom: params.from, defaultTo: params.to, isDemo: params.isDemo };
+  const [kpi, channels, meta, skus, leadsPipe] = await Promise.all([
+    executeAiTool("get_kpi_summary", {}, ctx).catch(() => ({})),
+    executeAiTool("get_channel_romi", {}, ctx).catch(() => ({})),
+    executeAiTool("get_meta_campaigns", {}, ctx).catch(() => ({})),
+    executeAiTool("get_sku_unit_economics", {}, ctx).catch(() => ({})),
+    executeAiTool("get_leads_pipeline", {}, ctx).catch(() => ({})),
+  ]);
+  const snapshotJson = JSON.stringify({ kpi, channels, meta, skus, leadsPipe }).slice(0, 12_000);
+
+  const enrichedSystem = [
+    params.systemInstruction,
+    "",
+    `Предзагруженные реальные данные из БД за период ${params.from} — ${params.to} (используй их сразу и вызывай инструменты ТОЛЬКО если нужен другой период, SEO-запросы Search Console, GA4-воронка, деплои Vercel или дневная динамика AQI):`,
+    snapshotJson,
+  ].join("\n");
+
   const historyMessages: OpenRouterMessage[] = [
-    { role: "system", content: params.systemInstruction },
+    { role: "system", content: enrichedSystem },
   ];
 
   if (isDbConfigured()) {

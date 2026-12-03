@@ -213,6 +213,7 @@ export default function AiAnalystPage() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let receivedTextOrError = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -236,6 +237,7 @@ export default function AiAnalystPage() {
             if (!usedTools.includes(ev.name)) usedTools.push(ev.name);
             setActiveTools([...usedTools]);
           } else if (ev.type === "text" && ev.text) {
+            receivedTextOrError = true;
             setMessages((prev) => [
               ...prev,
               {
@@ -248,9 +250,16 @@ export default function AiAnalystPage() {
           } else if (ev.type === "done") {
             if (ev.interactionId) setPreviousInteractionId(ev.interactionId);
           } else if (ev.type === "error") {
-            setErrorMsg(ev.message || "Ошибка Google AI Studio");
+            receivedTextOrError = true;
+            setErrorMsg(ev.message || "Ошибка AI-провайдера");
           }
         }
+      }
+
+      if (!receivedTextOrError) {
+        setErrorMsg(
+          "Соединение оборвалось до завершения ответа (таймаут медленной модели). Попробуйте повторить запрос или выбрать более быструю модель (Gemma 4 31B Free или OpenRouter Авто-роутер).",
+        );
       }
     } catch {
       setErrorMsg("Сетевая ошибка при обращении к AI-аналитику");

@@ -7,7 +7,7 @@ import { resolveDateRange } from "@/lib/analytics/metrics";
 import { requireAuth } from "@/lib/auth/guard";
 import { runAiChatTurn } from "@/lib/ai/gemini";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const chatSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -61,19 +61,30 @@ export async function POST(request: NextRequest) {
       const sendEvent = (data: unknown) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
       };
+      // Периодический SSE-heartbeat каждые 10 сек, чтобы прокси/браузер не обрывали соединение на медленных моделях
+      const heartbeat = setInterval(() => {
+        try {
+          controller.enqueue(encoder.encode(`: ping\n\n`));
+        } catch {
+          // stream already closed
+        }
+      }, 10_000);
 
-      await runAiChatTurn({
-        message: parsed.data.message,
-        sessionId: parsed.data.sessionId,
-        previousInteractionId: parsed.data.previousInteractionId,
-        model: parsed.data.model,
-        from: range.from,
-        to: range.to,
-        isDemo: parsed.data.isDemo,
-        onEvent: sendEvent,
-      });
-
-      controller.close();
+      try {
+        await runAiChatTurn({
+          message: parsed.data.message,
+          sessionId: parsed.data.sessionId,
+          previousInteractionId: parsed.data.previousInteractionId,
+          model: parsed.data.model,
+          from: range.from,
+          to: range.to,
+          isDemo: parsed.data.isDemo,
+          onEvent: sendEvent,
+        });
+      } finally {
+        clearInterval(heartbeat);
+        controller.close();
+      }
     },
   });
 

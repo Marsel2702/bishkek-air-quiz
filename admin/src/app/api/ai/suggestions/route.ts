@@ -3,7 +3,7 @@ import { resolveDateRange } from "@/lib/analytics/metrics";
 import { requireAuth } from "@/lib/auth/guard";
 import { generateContextualPrompts } from "@/lib/ai/suggestions";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const denied = await requireAuth(request);
