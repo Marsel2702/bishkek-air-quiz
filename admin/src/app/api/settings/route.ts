@@ -3,11 +3,12 @@ import { z } from "zod";
 import { getDb, isDbConfigured } from "@/db";
 import { appSettings } from "@/db/schema";
 import { DEFAULT_APP_SETTINGS } from "@/db/sku-defaults";
+import { AI_MODEL_IDS } from "@/lib/ai/models";
 import { requireAuth } from "@/lib/auth/guard";
 
 const patchSettingsSchema = z.object({
   usd_kgs_rate: z.coerce.number().min(10).max(500).optional(),
-  ai_model: z.enum(["gemini-4-hydrogen", "gemini-4-argon", "gemini-4-neon", "gemini-3.5-flash-lite"]).optional(),
+  ai_model: z.enum(AI_MODEL_IDS).optional(),
   cpl_stop_loss_kgs: z.coerce.number().min(10).max(50_000).optional(),
   telegram_digest_enabled: z.boolean().optional(),
 });

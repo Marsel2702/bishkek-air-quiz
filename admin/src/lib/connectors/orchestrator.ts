@@ -131,6 +131,7 @@ export async function getIntegrationStatuses() {
   const vercelToken = Boolean(String(process.env.AERA_VERCEL_TOKEN || process.env.VERCEL_API_TOKEN || "").trim());
   const vercelProject = Boolean(String(process.env.AERA_VERCEL_PROJECT_ID || process.env.VERCEL_STOREFRONT_PROJECT_ID || "").trim());
   const geminiKey = Boolean(String(process.env.GEMINI_API_KEY || "").trim());
+  const openRouterKey = Boolean(String(process.env.OPENROUTER_API_KEY || "").trim());
   const tgToken = Boolean(String(process.env.TELEGRAM_BOT_TOKEN || "").trim());
   const tgChat = Boolean(String(process.env.TELEGRAM_CHAT_ID || "").trim());
   const dbReady = isDbConfigured();
@@ -211,10 +212,18 @@ export async function getIntegrationStatuses() {
     },
     {
       id: "gemini",
-      name: "Google AI Studio (Gemini 4)",
+      name: "Google AI Studio (Gemini)",
       configured: geminiKey,
       canSync: false,
       envHint: "GEMINI_API_KEY",
+      lastRun: null,
+    },
+    {
+      id: "openrouter",
+      name: "OpenRouter (Free Models)",
+      configured: openRouterKey,
+      canSync: false,
+      envHint: "OPENROUTER_API_KEY",
       lastRun: null,
     },
     {

@@ -1,18 +1,13 @@
 import { GoogleGenAI } from "@google/genai";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { getDb, isDbConfigured } from "@/db";
 import { aiChatMessages, aiReports, appSettings } from "@/db/schema";
 import { sendTelegramDigest } from "@/lib/telegram";
+import { ALLOWED_AI_MODELS, DEFAULT_AI_MODEL, isOpenRouterModel } from "./models";
 import { AI_TOOL_DECLARATIONS, executeAiTool } from "./tools";
 
 export const MAX_TOOL_ITERATIONS = 6;
-export const DEFAULT_AI_MODEL = "gemini-4-hydrogen";
-export const ALLOWED_AI_MODELS = new Set([
-  "gemini-4-hydrogen",
-  "gemini-4-argon",
-  "gemini-4-neon",
-  "gemini-3.5-flash-lite",
-]);
+export { ALLOWED_AI_MODELS, DEFAULT_AI_MODEL, isOpenRouterModel };
 
 export type AiStreamEvent =
   | { type: "tool_start"; name: string; args: Record<string, unknown> }
@@ -64,6 +59,14 @@ export function classifyGeminiError(err: unknown): { code: string; status: numbe
   const raw = err instanceof Error ? err.message : String(err || "Unknown error");
   const lower = raw.toLowerCase();
 
+  if (lower.includes("openrouter_api_key")) {
+    return {
+      code: "MISSING_KEY",
+      status: 503,
+      message:
+        "Ключ OPENROUTER_API_KEY не задан. Добавьте его в admin/.env.local или Environment Variables на Vercel (получить можно бесплатно на openrouter.ai/keys).",
+    };
+  }
   if (lower.includes("gemini_api_key") || lower.includes("api key not set")) {
     return {
       code: "MISSING_KEY",
@@ -76,14 +79,15 @@ export function classifyGeminiError(err: unknown): { code: string; status: numbe
       code: "QUOTA_EXCEEDED",
       status: 429,
       message:
-        "Превышена квота или лимит запросов Google AI Studio (429). Подождите 30–60 секунд или переключите модель на gemini-3.5-flash-lite.",
+        "Превышен лимит запросов (429). Подождите 30–60 секунд или переключите модель (например, на OpenRouter: Авто-роутер Free или gemini-3.5-flash-lite).",
     };
   }
   if (lower.includes("401") || lower.includes("403") || lower.includes("api_key_invalid") || lower.includes("permission")) {
     return {
       code: "INVALID_KEY",
       status: 401,
-      message: "Неверный или отозванный ключ Google AI Studio (GEMINI_API_KEY). Проверьте настройки в aistudio.google.com.",
+      message:
+        "Неверный или отозванный API-ключ (GEMINI_API_KEY / OPENROUTER_API_KEY). Проверьте переменные окружения.",
     };
   }
   if (
@@ -97,21 +101,21 @@ export function classifyGeminiError(err: unknown): { code: string; status: numbe
       code: "MODEL_UNAVAILABLE",
       status: 503,
       message:
-        "Выбранная модель Gemini временно перегружена или недоступна. Попробуйте переключить модель (например, на gemini-4-hydrogen или gemini-3.5-flash-lite).",
+        "Выбранная модель временно перегружена или недоступна. Переключите на другую модель в селекторе (например, OpenRouter: Авто-роутер Free или gemini-3.5-flash-lite).",
     };
   }
   if (lower.includes("timeout") || lower.includes("abort") || lower.includes("econn")) {
     return {
       code: "TIMEOUT",
       status: 504,
-      message: "Google AI Studio не успел ответить за отведённое время. Повторите запрос или сузьте период.",
+      message: "AI-провайдер не успел ответить за отведённое время. Повторите запрос или сузьте период.",
     };
   }
 
   return {
     code: "GEMINI_ERROR",
     status: 502,
-    message: `Ошибка Google AI Studio: ${raw.slice(0, 220)}`,
+    message: `Ошибка AI-провайдера: ${raw.slice(0, 220)}`,
   };
 }
 
@@ -138,6 +142,270 @@ function getGenAiClient(): GoogleGenAI {
     throw new Error("GEMINI_API_KEY is not set");
   }
   return new GoogleGenAI({ apiKey });
+}
+
+function getOpenRouterApiKey(): string {
+  const apiKey = String(process.env.OPENROUTER_API_KEY || "").trim();
+  if (!apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not set");
+  }
+  return apiKey;
+}
+
+interface OpenRouterMessage {
+  role: "system" | "user" | "assistant" | "tool";
+  content: string | null;
+  tool_call_id?: string;
+  tool_calls?: Array<{
+    id: string;
+    type: "function";
+    function: { name: string; arguments: string };
+  }>;
+}
+
+interface OpenRouterResponse {
+  id?: string;
+  model?: string;
+  choices?: Array<{
+    message?: {
+      role?: string;
+      content?: string | null;
+      tool_calls?: Array<{
+        id: string;
+        type: "function";
+        function: { name: string; arguments: string };
+      }>;
+    };
+  }>;
+  usage?: { total_tokens?: number };
+  error?: { message?: string; code?: number | string };
+}
+
+function getOpenRouterTools() {
+  return AI_TOOL_DECLARATIONS.map((t) => ({
+    type: "function" as const,
+    function: {
+      name: t.name,
+      description: t.description,
+      parameters: t.parameters,
+    },
+  }));
+}
+
+async function callOpenRouter(params: {
+  model: string;
+  messages: OpenRouterMessage[];
+  includeTools: boolean;
+}): Promise<OpenRouterResponse> {
+  if (!isOpenRouterModel(params.model)) {
+    throw new Error(`Model ${params.model} is not a free OpenRouter model`);
+  }
+  const apiKey = getOpenRouterApiKey();
+  const siteUrl = String(process.env.ADMIN_BASE_URL || "https://aera-admin-one.vercel.app").trim();
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45_000);
+  try {
+    const body: Record<string, unknown> = {
+      model: params.model,
+      messages: params.messages,
+      max_tokens: 4096,
+    };
+    if (params.includeTools) {
+      body.tools = getOpenRouterTools();
+      body.tool_choice = "auto";
+    }
+
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "HTTP-Referer": siteUrl,
+        "X-Title": "AERA Bishkek Admin",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    const text = await res.text();
+    let json: OpenRouterResponse = {};
+    try {
+      json = JSON.parse(text) as OpenRouterResponse;
+    } catch {
+      if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}: ${text.slice(0, 200)}`);
+    }
+    if (!res.ok || json.error) {
+      const msg = json.error?.message || `OpenRouter HTTP ${res.status}`;
+      throw new Error(`OpenRouter ${res.status}: ${msg}`);
+    }
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runOpenRouterChatTurn(params: {
+  model: string;
+  message: string;
+  sessionId: string;
+  systemInstruction: string;
+  from: string;
+  to: string;
+  isDemo: boolean;
+  onEvent: (event: AiStreamEvent) => void;
+}): Promise<void> {
+  try {
+    getOpenRouterApiKey();
+  } catch (err) {
+    params.onEvent({ type: "error", ...classifyGeminiError(err) });
+    return;
+  }
+
+  const historyMessages: OpenRouterMessage[] = [
+    { role: "system", content: params.systemInstruction },
+  ];
+
+  if (isDbConfigured()) {
+    try {
+      const rows = await getDb()
+        .select({ role: aiChatMessages.role, content: aiChatMessages.content })
+        .from(aiChatMessages)
+        .where(eq(aiChatMessages.sessionId, params.sessionId))
+        .orderBy(asc(aiChatMessages.id))
+        .limit(20);
+      // Последнее сообщение уже вставлено как user в runAiChatTurn, берём предыдущие (до 12)
+      const prev = rows.slice(0, -1).slice(-12);
+      for (const r of prev) {
+        if (r.role === "user" || r.role === "assistant") {
+          historyMessages.push({ role: r.role, content: r.content });
+        }
+      }
+    } catch {
+      // non-blocking
+    }
+  }
+  historyMessages.push({ role: "user", content: params.message });
+
+  const toolCallsAudit: Array<{ name: string; args: Record<string, unknown> }> = [];
+  let totalTokens = 0;
+  let finalModel = params.model;
+  let lastId: string | null = null;
+
+  try {
+    let response: OpenRouterResponse;
+    try {
+      response = await callOpenRouter({
+        model: params.model,
+        messages: historyMessages,
+        includeTools: true,
+      });
+    } catch (firstErr) {
+      const msg = firstErr instanceof Error ? firstErr.message.toLowerCase() : "";
+      // Если динамическая бесплатная модель временно не поддерживает function calling — подставляем сводку и делаем 1 запрос без tools
+      if (msg.includes("tool") || msg.includes("function") || msg.includes("400") || msg.includes("404")) {
+        const ctx = { defaultFrom: params.from, defaultTo: params.to, isDemo: params.isDemo };
+        const [kpi, channels] = await Promise.all([
+          executeAiTool("get_kpi_summary", {}, ctx),
+          executeAiTool("get_channel_romi", {}, ctx),
+        ]);
+        historyMessages[historyMessages.length - 1] = {
+          role: "user",
+          content: `${params.message}\n\n[Актуальные данные БД за ${params.from}—${params.to}]: ${JSON.stringify({ kpi, channels })}`,
+        };
+        response = await callOpenRouter({
+          model: params.model,
+          messages: historyMessages,
+          includeTools: false,
+        });
+      } else {
+        throw firstErr;
+      }
+    }
+
+    if (response.usage?.total_tokens) totalTokens += response.usage.total_tokens;
+    if (response.model) finalModel = response.model;
+    if (response.id) lastId = response.id;
+
+    for (let iter = 0; iter < MAX_TOOL_ITERATIONS; iter++) {
+      const assistantMsg = response.choices?.[0]?.message;
+      const calls = assistantMsg?.tool_calls;
+      if (!calls || calls.length === 0) break;
+
+      historyMessages.push({
+        role: "assistant",
+        content: assistantMsg?.content ?? null,
+        tool_calls: calls,
+      });
+
+      for (const call of calls) {
+        let parsedArgs: Record<string, unknown> = {};
+        try {
+          parsedArgs = call.function.arguments ? JSON.parse(call.function.arguments) : {};
+        } catch {
+          parsedArgs = {};
+        }
+        params.onEvent({ type: "tool_start", name: call.function.name, args: parsedArgs });
+        toolCallsAudit.push({ name: call.function.name, args: parsedArgs });
+        const toolResult = await executeAiTool(call.function.name, parsedArgs, {
+          defaultFrom: params.from,
+          defaultTo: params.to,
+          isDemo: params.isDemo,
+        });
+        const serialized = JSON.stringify(toolResult);
+        params.onEvent({
+          type: "tool_done",
+          name: call.function.name,
+          summary: `Получено ${serialized.length} байт`,
+        });
+        historyMessages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: serialized,
+        });
+      }
+
+      const isLastAllowed = iter === MAX_TOOL_ITERATIONS - 1;
+      response = await callOpenRouter({
+        model: params.model,
+        messages: historyMessages,
+        includeTools: !isLastAllowed,
+      });
+      if (response.usage?.total_tokens) totalTokens += response.usage.total_tokens;
+      if (response.model) finalModel = response.model;
+      if (response.id) lastId = response.id;
+    }
+
+    const answerText =
+      String(response.choices?.[0]?.message?.content || "").trim() ||
+      "Не удалось сформировать текстовый ответ. Попробуйте уточнить вопрос.";
+
+    params.onEvent({ type: "text", text: answerText });
+
+    if (isDbConfigured()) {
+      try {
+        await getDb().insert(aiChatMessages).values({
+          sessionId: params.sessionId,
+          role: "assistant",
+          content: answerText,
+          toolCallsJson: toolCallsAudit,
+          interactionId: lastId,
+          modelUsed: finalModel,
+        });
+      } catch {
+        // non-blocking
+      }
+    }
+
+    params.onEvent({
+      type: "done",
+      interactionId: null,
+      model: finalModel,
+      tokensUsed: totalTokens || null,
+    });
+  } catch (err) {
+    params.onEvent({ type: "error", ...classifyGeminiError(err) });
+  }
 }
 
 interface ExtractedCall {
@@ -214,6 +482,20 @@ export async function runAiChatTurn(params: {
     } catch {
       // non-blocking
     }
+  }
+
+  if (isOpenRouterModel(model)) {
+    await runOpenRouterChatTurn({
+      model,
+      message: params.message,
+      sessionId: params.sessionId,
+      systemInstruction,
+      from: params.from,
+      to: params.to,
+      isDemo: params.isDemo,
+      onEvent: params.onEvent,
+    });
+    return;
   }
 
   let client: GoogleGenAI;
@@ -333,7 +615,11 @@ export async function runPeriodAudit(params: {
   sendToTelegram?: boolean;
 }) {
   const model = await getConfiguredAiModel(params.model);
-  const client = getGenAiClient();
+  const useOpenRouter = isOpenRouterModel(model);
+  const client = useOpenRouter ? null : getGenAiClient();
+  if (useOpenRouter) {
+    getOpenRouterApiKey();
+  }
   const ctx = { defaultFrom: params.from, defaultTo: params.to, isDemo: params.isDemo };
 
   const [kpi, channels, meta, skus, seo, ga4, health, leadsPipe] = await Promise.all([
@@ -366,19 +652,40 @@ export async function runPeriodAudit(params: {
     "### 5. План действий на следующие 7 дней (3–5 конкретных шагов)",
   ].join("\n");
 
-  const interaction = await client.interactions.create({
-    model,
-    input: auditPrompt,
-    system_instruction: systemInstruction,
-    generation_config: {
-      thinking_level: model === "gemini-3.5-flash-lite" ? "low" : "medium",
-      max_output_tokens: 8192,
-    },
-  });
+  let markdownBody = "";
+  let tokensUsed: number | null = null;
+  let interactionId: string | null = null;
+  let actualModel = model;
 
-  const markdownBody = extractTextFromInteraction(interaction);
+  if (useOpenRouter) {
+    const orRes = await callOpenRouter({
+      model,
+      messages: [
+        { role: "system", content: systemInstruction },
+        { role: "user", content: auditPrompt },
+      ],
+      includeTools: false,
+    });
+    markdownBody = String(orRes.choices?.[0]?.message?.content || "").trim();
+    tokensUsed = orRes.usage?.total_tokens ?? null;
+    interactionId = orRes.id ?? null;
+    if (orRes.model) actualModel = orRes.model;
+  } else {
+    const interaction = await client!.interactions.create({
+      model,
+      input: auditPrompt,
+      system_instruction: systemInstruction,
+      generation_config: {
+        thinking_level: model === "gemini-3.5-flash-lite" ? "low" : "medium",
+        max_output_tokens: 8192,
+      },
+    });
+    markdownBody = extractTextFromInteraction(interaction);
+    tokensUsed = interaction.usage?.total_tokens ?? null;
+    interactionId = interaction.id ?? null;
+  }
+
   const title = `AI-аудит ${params.from} — ${params.to}${params.isDemo ? " (Демо)" : ""}`;
-  const tokensUsed = interaction.usage?.total_tokens ?? null;
 
   let telegramResult: { ok: boolean; chunksSent: number; usedPlainFallback: boolean; error?: string } | null =
     null;
@@ -394,8 +701,8 @@ export async function runPeriodAudit(params: {
         periodFrom: params.from,
         periodTo: params.to,
         reportType: params.reportType || "manual_audit",
-        modelUsed: model,
-        interactionId: interaction.id,
+        modelUsed: actualModel,
+        interactionId,
         title,
         markdownBody,
         highlightsJson: { kpi },
@@ -412,7 +719,7 @@ export async function runPeriodAudit(params: {
       id: 0,
       title,
       markdownBody,
-      modelUsed: model,
+      modelUsed: actualModel,
       periodFrom: params.from,
       periodTo: params.to,
       sentToTelegram: Boolean(telegramResult?.ok),

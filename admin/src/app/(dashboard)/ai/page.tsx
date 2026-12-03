@@ -11,6 +11,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useDateRange } from "@/components/DateRangeContext";
+import { AI_MODEL_OPTIONS, DEFAULT_AI_MODEL, normalizeAiModel } from "@/lib/ai/models";
 
 interface ChatMessage {
   id: string;
@@ -89,7 +90,7 @@ function SimpleMarkdown({ content }: { content: string }) {
 
 export default function AiAnalystPage() {
   const { from, to, isDemo } = useDateRange();
-  const [model, setModel] = useState("gemini-4-hydrogen");
+  const [model, setModel] = useState(DEFAULT_AI_MODEL);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [previousInteractionId, setPreviousInteractionId] = useState<string | null>(null);
@@ -125,7 +126,7 @@ export default function AiAnalystPage() {
     fetch("/api/settings")
       .then((r) => r.json())
       .then((d) => {
-        if (d?.settings?.ai_model) setModel(String(d.settings.ai_model));
+        if (d?.settings?.ai_model) setModel(normalizeAiModel(String(d.settings.ai_model)));
       })
       .catch(() => {});
   }, []);
@@ -294,7 +295,7 @@ export default function AiAnalystPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-bold tracking-tight">AI-Аналитик (Google AI Studio)</h1>
+          <h1 className="text-[24px] font-bold tracking-tight">AI-Аналитик (Gemini & OpenRouter Free)</h1>
           <p className="text-[14px] text-[#575C59]">
             Диалог поверх реальных метрик ({from} — {to}, {isDemo ? "демо-режим" : "боевые данные"}) и аудит периода
           </p>
@@ -303,14 +304,27 @@ export default function AiAnalystPage() {
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={model}
-            onChange={(e) => setModel(e.target.value)}
+            onChange={(e) => {
+              setModel(e.target.value);
+              setPreviousInteractionId(null);
+            }}
             className="border border-[#E1E4E2] rounded-[10px] px-3 py-2 text-[13px] bg-white"
-            aria-label="Модель Gemini"
+            aria-label="Модель AI"
           >
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Баланс)</option>
-            <option value="gemini-4-argon">gemini-4-argon (Глубокий)</option>
-            <option value="gemini-4-neon">gemini-4-neon (Макс.)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Быстрый)</option>
+            <optgroup label="Google AI Studio">
+              {AI_MODEL_OPTIONS.filter((m) => m.provider === "gemini").map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="OpenRouter (Бесплатные)">
+              {AI_MODEL_OPTIONS.filter((m) => m.provider === "openrouter").map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </optgroup>
           </select>
           <button
             type="button"

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Database, RefreshCw, Trash2, Upload, AlertCircle } from "lucide-react";
 import { useDateRange } from "@/components/DateRangeContext";
+import { AI_MODEL_OPTIONS, normalizeAiModel } from "@/lib/ai/models";
 
 interface IntegrationItem {
   id: string;
@@ -73,7 +74,7 @@ export default function ConnectionsPage() {
       if (settingsJson?.settings) {
         if (settingsJson.settings.usd_kgs_rate != null) setUsdRate(String(settingsJson.settings.usd_kgs_rate));
         if (settingsJson.settings.cpl_stop_loss_kgs != null) setCplStopLoss(String(settingsJson.settings.cpl_stop_loss_kgs));
-        if (settingsJson.settings.ai_model) setAiModel(String(settingsJson.settings.ai_model));
+        if (settingsJson.settings.ai_model) setAiModel(normalizeAiModel(String(settingsJson.settings.ai_model)));
         setTelegramDigest(Boolean(settingsJson.settings.telegram_digest_enabled));
       }
     } catch {
@@ -423,12 +424,22 @@ export default function ConnectionsPage() {
           </div>
 
           <div>
-            <label className="block text-[12px] text-[#575C59] mb-1">Модель Google AI Studio</label>
+            <label className="block text-[12px] text-[#575C59] mb-1">Модель AI по умолчанию (Gemini / OpenRouter Free)</label>
             <select value={aiModel} onChange={(e) => setAiModel(e.target.value)} className="aera-input">
-              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Быстрый баланс)</option>
-              <option value="gemini-4-argon">gemini-4-argon (Глубокий аудит)</option>
-              <option value="gemini-4-neon">gemini-4-neon (Максимальный интеллект)</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Сверхлёгкие сводки)</option>
+              <optgroup label="Google AI Studio">
+                {AI_MODEL_OPTIONS.filter((m) => m.provider === "gemini").map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="OpenRouter (Бесплатные)">
+                {AI_MODEL_OPTIONS.filter((m) => m.provider === "openrouter").map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
 

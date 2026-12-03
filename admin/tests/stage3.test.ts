@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ALLOWED_AI_MODELS,
   buildSystemInstruction,
   classifyGeminiError,
+  DEFAULT_AI_MODEL,
   formatBishkekDateTime,
+  isOpenRouterModel,
   MAX_TOOL_ITERATIONS,
 } from "../src/lib/ai/gemini";
+import { AI_MODEL_OPTIONS, normalizeAiModel } from "../src/lib/ai/models";
 import { parseDemoFlag, rowsToExcelCsv } from "../src/lib/export/csv";
 import {
   markdownToTelegramHtml,
@@ -92,4 +96,23 @@ test("AI system instruction embeds Asia/Bishkek date, limits tool loops, and cla
 
   const mErr = classifyGeminiError(new Error("503 Model unavailable overloaded"));
   assert.equal(mErr.status, 503);
+
+  const orKeyErr = classifyGeminiError(new Error("OPENROUTER_API_KEY is not set"));
+  assert.equal(orKeyErr.status, 503);
+  assert.equal(orKeyErr.code, "MISSING_KEY");
+});
+
+test("AI model catalog excludes Argon/Neon and allows only free OpenRouter models", () => {
+  assert.equal(ALLOWED_AI_MODELS.has("gemini-4-argon"), false);
+  assert.equal(ALLOWED_AI_MODELS.has("gemini-4-neon"), false);
+  assert.equal(normalizeAiModel("gemini-4-neon"), DEFAULT_AI_MODEL);
+  assert.equal(normalizeAiModel("gemini-4-argon"), DEFAULT_AI_MODEL);
+
+  const openRouterModels = AI_MODEL_OPTIONS.filter((m) => m.provider === "openrouter");
+  assert.ok(openRouterModels.length >= 2);
+  for (const m of openRouterModels) {
+    assert.equal(isOpenRouterModel(m.id), true, `Expected ${m.id} to be free OpenRouter`);
+  }
+  assert.equal(isOpenRouterModel("openai/gpt-4o"), false);
+  assert.equal(ALLOWED_AI_MODELS.has("openai/gpt-4o"), false);
 });
