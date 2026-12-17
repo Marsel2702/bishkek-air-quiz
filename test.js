@@ -269,7 +269,7 @@ test('Форматирование и строгая валидация кырг
   assert.equal(app.isValidKyrgyzPhone('+996 (555) 12-34-5'), false);
 });
 
-test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), синхронно открывает WhatsApp до завершения fetch, экранирует HTML для Telegram и передает UTM', async () => {
+test('Шаг 4: Отправка заказа вызывает fbq Lead (USD + eventID), синхронно открывает WhatsApp до завершения fetch, экранирует HTML для Telegram и передает UTM', async () => {
   const callOrder = [];
   const fbqCalls = [];
   globalThis.window = {
@@ -313,9 +313,17 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
   // window.open обязан вызываться синхронно ДО завершения сетевого запроса fetch (защита от блокировщика попапов)
   assert.deepEqual(callOrder, ['fbq', 'window.open', 'fetch.resolved']);
 
-  // 1. Проверка fbq('track', 'Lead', { value: totalAmount, currency: 'KGS' })
+  // 1. Проверка fbq('track', 'Lead', { value: usd, currency: 'USD', kgs_value: totalAmount, content_name }, { eventID })
   assert.equal(fbqCalls.length, 1);
-  assert.deepEqual(fbqCalls[0], ['track', 'Lead', { value: 6180, currency: 'KGS' }]);
+  assert.equal(fbqCalls[0][0], 'track');
+  assert.equal(fbqCalls[0][1], 'Lead');
+  assert.deepEqual(fbqCalls[0][2], {
+    value: app.convertKgsToMetaUsd(6180),
+    currency: 'USD',
+    kgs_value: 6180,
+    content_name: 'AERA Sense'
+  });
+  assert.ok(fbqCalls[0][3] && typeof fbqCalls[0][3].eventID === 'string' && fbqCalls[0][3].eventID.startsWith('aera_lead_'));
 
   // 2. Проверка POST-запроса в Telegram Bot API и HTML-экранирования
   assert.equal(capturedFetchUrl, siteConfig.ORDER_ENDPOINT);
@@ -323,6 +331,7 @@ test('Шаг 4: Отправка заказа вызывает fbq Lead (KGS), �
   assert.equal(capturedFetchOptions.method, 'POST');
   assert.equal(capturedFetchOptions.keepalive, true);
   const parsedBody = JSON.parse(capturedFetchOptions.body);
+  assert.equal(parsedBody.meta_event_id, fbqCalls[0][3].eventID);
   assert.equal(parsedBody.chat_id, '');
   assert.equal(parsedBody.customer_name, 'Азамат & Айгуль <VIP>');
   assert.match(parsedBody.text, /Азамат &amp; Айгуль &lt;VIP&gt;/);
@@ -437,32 +446,135 @@ test('Аналитика: Meta Pixel (Contact, ViewContent, AddToCart), GA4 (pho
     assert.equal(restoredUtm.utm_campaign, 'sense_3011');
     assert.equal(restoredUtm.fbclid, 'FB123');
 
-    // 2. WhatsApp & Phone клики -> fbq Contact + gtag whatsapp_click / phone_click
+    // 2. WhatsApp & Phone клики -> fbq Contact (+ eventID) + gtag whatsapp_click / phone_click
     app.trackWhatsAppClick('hero');
     app.trackWhatsAppClick('order_success');
     app.trackPhoneClick('header');
-    assert.deepEqual(fbqCalls[0], ['track', 'Contact', { content_name: 'whatsapp', content_category: 'hero' }]);
-    assert.deepEqual(fbqCalls[1], ['track', 'Contact', { content_name: 'phone', content_category: 'header' }]);
+    assert.equal(fbqCalls[0][0], 'track');
+    assert.equal(fbqCalls[0][1], 'Contact');
+    assert.deepEqual(fbqCalls[0][2], { content_name: 'whatsapp', content_category: 'hero' });
+    assert.ok(fbqCalls[0][3] && fbqCalls[0][3].eventID.startsWith('aera_contact_'));
+    assert.equal(fbqCalls[1][0], 'track');
+    assert.equal(fbqCalls[1][1], 'Contact');
+    assert.deepEqual(fbqCalls[1][2], { content_name: 'phone', content_category: 'header' });
+    assert.ok(fbqCalls[1][3] && fbqCalls[1][3].eventID.startsWith('aera_contact_'));
     assert.deepEqual(gtagCalls[0], ['event', 'whatsapp_click', { button_location: 'hero' }]);
     assert.deepEqual(gtagCalls[1], ['event', 'whatsapp_click', { button_location: 'order_success' }]);
     assert.deepEqual(gtagCalls[2], ['event', 'phone_click', { button_location: 'header' }]);
 
-    // 3. ViewContent + AddToCart
+    // 3. ViewContent + AddToCart + InitiateCheckout (в USD для Meta Pixel, в KGS для GA4)
     const sense = app.getModelById('sense');
+    const expectedSenseUsd = app.convertKgsToMetaUsd(5490);
+    assert.equal(expectedSenseUsd, 62.78);
     app.trackViewContent(sense, 'base');
     app.trackAddToCart({ id: sense.sku, name: sense.name, variant: 'base', price: sense.price, quantity: 1 });
-    assert.deepEqual(fbqCalls[2], [
-      'track',
-      'ViewContent',
-      { content_ids: ['AR-6662'], content_name: 'AERA Sense', content_type: 'product', value: 5490, currency: 'KGS' }
-    ]);
-    assert.deepEqual(fbqCalls[3], [
-      'track',
-      'AddToCart',
-      { content_ids: ['AR-6662'], content_name: 'AERA Sense', content_type: 'product', value: 5490, currency: 'KGS' }
-    ]);
+    app.trackInitiateCheckout({
+      items: [{ type: 'purifier', modelId: 'sense', name: 'AERA Sense', unitPrice: 5490, qty: 1 }],
+      totalCount: 1,
+      totalAmount: 5490
+    });
+    assert.equal(fbqCalls[2][1], 'ViewContent');
+    assert.deepEqual(fbqCalls[2][2], {
+      content_ids: ['AR-6662'],
+      content_name: 'AERA Sense',
+      content_type: 'product',
+      value: expectedSenseUsd,
+      currency: 'USD',
+      kgs_value: 5490
+    });
+    assert.ok(fbqCalls[2][3] && fbqCalls[2][3].eventID.startsWith('aera_vc_'));
+    assert.equal(fbqCalls[3][1], 'AddToCart');
+    assert.deepEqual(fbqCalls[3][2], {
+      content_ids: ['AR-6662'],
+      content_name: 'AERA Sense',
+      content_type: 'product',
+      value: expectedSenseUsd,
+      currency: 'USD',
+      kgs_value: 5490,
+      num_items: 1
+    });
+    assert.ok(fbqCalls[3][3] && fbqCalls[3][3].eventID.startsWith('aera_atc_'));
+    assert.equal(fbqCalls[4][1], 'InitiateCheckout');
+    assert.deepEqual(fbqCalls[4][2], {
+      content_ids: ['AR-6662'],
+      content_type: 'product',
+      num_items: 1,
+      value: expectedSenseUsd,
+      currency: 'USD',
+      kgs_value: 5490
+    });
+    assert.ok(fbqCalls[4][3] && fbqCalls[4][3].eventID.startsWith('aera_ic_'));
 
-    // 4. submitOrder отправляет generate_lead в GA4 и подтягивает сохранённые UTM из sessionStorage
+    // 4. Meta Conversions API (CAPI) в api/order.js: дедупликация по event_id, SHA-256 ph/fn, USD value
+    const orderHandler = require('./api/order.js');
+    const prevTgToken = process.env.TELEGRAM_BOT_TOKEN;
+    const prevTgChat = process.env.TELEGRAM_CHAT_ID;
+    const prevCapiToken = process.env.META_CAPI_ACCESS_TOKEN;
+    const prevPixelId = process.env.META_PIXEL_ID;
+    const prevFetch = globalThis.fetch;
+    try {
+      process.env.TELEGRAM_BOT_TOKEN = 'tg-token';
+      process.env.TELEGRAM_CHAT_ID = '-100999';
+      process.env.META_CAPI_ACCESS_TOKEN = 'capi-test-token';
+      process.env.META_PIXEL_ID = '1691984986055576';
+      const calls = [];
+      globalThis.fetch = async (url, opts) => {
+        calls.push({ url, body: JSON.parse(opts.body) });
+        return { ok: true, status: 200 };
+      };
+      const capiRes = { statusCode: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k] = v; }, end(s) { this.body = s; } };
+      await orderHandler(
+        {
+          method: 'POST',
+          headers: {
+            host: 'aera-kg.vercel.app',
+            origin: 'https://aera-kg.vercel.app',
+            'x-forwarded-for': '203.0.113.10, 10.0.0.1',
+            'user-agent': 'Mozilla/5.0 TestAgent'
+          },
+          body: {
+            text: '<b>Заказ</b>',
+            phone: '+996 (700) 11-22-33',
+            customer_name: 'Азамат Тест',
+            model: 'AERA Sense',
+            package: 'Базовый',
+            total_amount: 5490,
+            meta_event_id: 'aera_lead_dedup_123',
+            meta_fbp: 'fb.1.1700000000.99999',
+            utm: { utm_source: 'ig', utm_medium: 'paid', fbclid: 'FB123' }
+          }
+        },
+        capiRes
+      );
+      assert.equal(capiRes.statusCode, 200);
+      const capiCall = calls.find((c) => c.url.includes('graph.facebook.com/v21.0/1691984986055576/events'));
+      assert.ok(capiCall, 'api/order должен отправлять серверное событие Lead в Meta CAPI при наличии META_CAPI_ACCESS_TOKEN');
+      const ev = capiCall.body.data[0];
+      assert.equal(ev.event_name, 'Lead');
+      assert.equal(ev.event_id, 'aera_lead_dedup_123');
+      assert.equal(ev.action_source, 'website');
+      assert.equal(ev.custom_data.currency, 'USD');
+      assert.equal(ev.custom_data.value, 62.78);
+      assert.equal(ev.user_data.client_ip_address, '203.0.113.10');
+      assert.equal(ev.user_data.fbp, 'fb.1.1700000000.99999');
+      assert.ok(ev.user_data.fbc.endsWith('.FB123'));
+      assert.equal(ev.user_data.ph.length, 1);
+      assert.equal(ev.user_data.ph[0].length, 64);
+      assert.equal(ev.user_data.fn.length, 1);
+      assert.equal(ev.user_data.fn[0].length, 64);
+    } finally {
+      if (prevTgToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+      else process.env.TELEGRAM_BOT_TOKEN = prevTgToken;
+      if (prevTgChat === undefined) delete process.env.TELEGRAM_CHAT_ID;
+      else process.env.TELEGRAM_CHAT_ID = prevTgChat;
+      if (prevCapiToken === undefined) delete process.env.META_CAPI_ACCESS_TOKEN;
+      else process.env.META_CAPI_ACCESS_TOKEN = prevCapiToken;
+      if (prevPixelId === undefined) delete process.env.META_PIXEL_ID;
+      else process.env.META_PIXEL_ID = prevPixelId;
+      globalThis.fetch = prevFetch;
+    }
+
+    // 5. submitOrder отправляет generate_lead в GA4 и подтягивает сохранённые UTM из sessionStorage
     const res = await app.submitOrder(
       { name: 'Тест', phone: '+996 (700) 11-22-33', modelName: 'AERA Sense', packageName: 'Базовый', totalAmount: 5490 },
       { fetchImpl: async () => ({ ok: true }), openWhatsApp: false }
@@ -1079,14 +1191,25 @@ test('E2E в реальном браузере Chrome: референсная н
     assert.equal(d.tgRequests.length, 1);
     assert.equal(d.tgRequests[0].body.utm.utm_source, 'meta_ads');
     assert.ok(d.openedWa[0].startsWith('https://wa.me/996706152244?text='));
-    assert.deepEqual(d.fbqList, [
-      [
-        'track',
-        'ViewContent',
-        { content_ids: ['AR-6614'], content_name: 'AERA Compact', content_type: 'product', value: 3990, currency: 'KGS' }
-      ],
-      ['track', 'Lead', { value: 3990, currency: 'KGS' }]
-    ]);
+    assert.equal(d.fbqList.length, 2);
+    assert.equal(d.fbqList[0][0], 'track');
+    assert.equal(d.fbqList[0][1], 'ViewContent');
+    assert.deepEqual(d.fbqList[0][2], {
+      content_ids: ['AR-6614'],
+      content_name: 'AERA Compact',
+      content_type: 'product',
+      value: app.convertKgsToMetaUsd(3990),
+      currency: 'USD',
+      kgs_value: 3990
+    });
+    assert.equal(d.fbqList[1][0], 'track');
+    assert.equal(d.fbqList[1][1], 'Lead');
+    assert.deepEqual(d.fbqList[1][2], {
+      value: app.convertKgsToMetaUsd(3990),
+      currency: 'USD',
+      kgs_value: 3990,
+      content_name: 'AERA Compact'
+    });
 
     // Проверка корневого /quiz.html и мобильной ширины 360x640
     await sendCdp('Emulation.setDeviceMetricsOverride', {

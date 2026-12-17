@@ -330,6 +330,65 @@
   }
 
   // --- События Meta Pixel + Google Tag Manager / GA4 ---
+  const META_FBC_STORAGE_KEY = 'aera_meta_fbc_v1';
+
+  function convertKgsToMetaUsd(kgsAmount) {
+    const kgs = Math.max(0, Number(kgsAmount) || 0);
+    const rate = Number(siteConfig.USD_RATE_KGS) || 87.45;
+    if (!Number.isFinite(rate) || rate <= 0) return Number(kgs.toFixed(2));
+    return Number((kgs / rate).toFixed(2));
+  }
+
+  function generateMetaEventId(prefix = 'evt') {
+    const cleanPrefix = String(prefix || 'evt').replace(/[^a-z0-9_-]/gi, '').slice(0, 16) || 'evt';
+    const rand = Math.random().toString(36).slice(2, 10);
+    return `aera_${cleanPrefix}_${Date.now()}_${rand}`;
+  }
+
+  function getCookieValue(name) {
+    if (typeof document === 'undefined' || !document.cookie) return '';
+    const prefix = `${name}=`;
+    const parts = document.cookie.split(';');
+    for (let i = 0; i < parts.length; i += 1) {
+      const part = parts[i].trim();
+      if (part.startsWith(prefix)) {
+        try {
+          return decodeURIComponent(part.slice(prefix.length)).trim();
+        } catch (_err) {
+          return part.slice(prefix.length).trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  function getMetaClickContext(utm = {}) {
+    const fbp = getCookieValue('_fbp');
+    let fbc = getCookieValue('_fbc');
+    if (!fbc && typeof window !== 'undefined' && window.sessionStorage) {
+      try {
+        fbc = window.sessionStorage.getItem(META_FBC_STORAGE_KEY) || '';
+      } catch (_err) {
+        fbc = '';
+      }
+    }
+    if (!fbc && utm && typeof utm.fbclid === 'string' && utm.fbclid.trim()) {
+      fbc = `fb.1.${Date.now()}.${utm.fbclid.trim()}`;
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        try {
+          window.sessionStorage.setItem(META_FBC_STORAGE_KEY, fbc);
+        } catch (_err) {
+          // Игнорируем ограничения sessionStorage
+        }
+      }
+    }
+    const eventSourceUrl =
+      typeof window !== 'undefined' && window.location && typeof window.location.href === 'string'
+        ? window.location.href
+        : '';
+    return { fbp, fbc, eventSourceUrl };
+  }
+
   function safeGtagEvent(eventName, params = {}) {
     if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
       try {
@@ -340,14 +399,19 @@
     }
   }
 
-  function safeFbqTrack(eventName, params = {}) {
+  function safeFbqTrack(eventName, params = {}, eventId = null) {
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       try {
-        window.fbq('track', eventName, params);
+        if (eventId) {
+          window.fbq('track', eventName, params, { eventID: eventId });
+        } else {
+          window.fbq('track', eventName, params);
+        }
       } catch (_err) {
         // Игнорируем ошибки блокировщиков рекламы
       }
     }
+    return eventId;
   }
 
   const WA_PLACEMENT_LABELS = {
@@ -360,7 +424,16 @@
     main: 'Кнопка на сайте'
   };
 
-  function buildWhatsAppClickTelegramPayload({ placement = 'main', modelName = '', page = '', utm = {} } = {}) {
+  function buildWhatsAppClickTelegramPayload({
+    placement = 'main',
+    modelName = '',
+    page = '',
+    utm = {},
+    metaEventId = '',
+    metaFbp = '',
+    metaFbc = '',
+    eventSourceUrl = ''
+  } = {}) {
     const placeLabel = WA_PLACEMENT_LABELS[placement] || placement || 'Кнопка на сайте';
     const utmEntries = Object.entries(utm || {});
     const utmString =
@@ -380,26 +453,39 @@
     }
     lines.push(`📊 <b>UTM-метки:</b> ${utmString}`);
 
-    return {
+    const payload = {
       event_type: 'whatsapp_click',
       placement,
       text: lines.join('\n'),
       parse_mode: 'HTML',
       utm
     };
+    if (metaEventId) payload.meta_event_id = metaEventId;
+    if (metaFbp) payload.meta_fbp = metaFbp;
+    if (metaFbc) payload.meta_fbc = metaFbc;
+    if (eventSourceUrl) payload.event_source_url = eventSourceUrl;
+    return payload;
   }
 
   let lastWaTelegramNotifyAt = 0;
 
   function trackWhatsAppClick(placement = 'main', options = {}) {
+    const utm = options.utm || extractUtmParams();
+    const metaCtx = getMetaClickContext(utm);
+    let contactEventId = '';
     safeGtagEvent('whatsapp_click', {
       button_location: placement
     });
     if (placement !== 'order_success') {
-      safeFbqTrack('Contact', {
-        content_name: 'whatsapp',
-        content_category: placement
-      });
+      contactEventId = generateMetaEventId('contact');
+      safeFbqTrack(
+        'Contact',
+        {
+          content_name: 'whatsapp',
+          content_category: placement
+        },
+        contactEventId
+      );
     }
 
     if (options.sendTelegram === false) return;
@@ -419,7 +505,11 @@
       placement,
       modelName: options.modelName || '',
       page,
-      utm: options.utm || extractUtmParams()
+      utm,
+      metaEventId: contactEventId,
+      metaFbp: metaCtx.fbp,
+      metaFbc: metaCtx.fbc,
+      eventSourceUrl: metaCtx.eventSourceUrl
     });
 
     try {
@@ -440,10 +530,14 @@
     safeGtagEvent('phone_click', {
       button_location: placement
     });
-    safeFbqTrack('Contact', {
-      content_name: 'phone',
-      content_category: placement
-    });
+    safeFbqTrack(
+      'Contact',
+      {
+        content_name: 'phone',
+        content_category: placement
+      },
+      generateMetaEventId('contact')
+    );
   }
 
   function trackViewContent(model, packageId = 'base') {
@@ -451,13 +545,20 @@
     const pkg = model.packages?.[packageId] || model.packages?.base;
     const price = Number(pkg?.price ?? model.price) || 0;
     const itemId = model.sku || model.id;
-    safeFbqTrack('ViewContent', {
-      content_ids: [itemId],
-      content_name: model.name,
-      content_type: 'product',
-      value: price,
-      currency: 'KGS'
-    });
+    const metaCurrency = siteConfig.META_PIXEL_CURRENCY || 'USD';
+    const metaValue = metaCurrency === 'USD' ? convertKgsToMetaUsd(price) : price;
+    safeFbqTrack(
+      'ViewContent',
+      {
+        content_ids: [itemId],
+        content_name: model.name,
+        content_type: 'product',
+        value: metaValue,
+        currency: metaCurrency,
+        kgs_value: price
+      },
+      generateMetaEventId('vc')
+    );
     safeGtagEvent('view_item', {
       currency: 'KGS',
       value: price,
@@ -476,13 +577,21 @@
     const cleanPrice = Number(price) || 0;
     const cleanQty = Math.max(1, Number(quantity) || 1);
     const totalValue = cleanPrice * cleanQty;
-    safeFbqTrack('AddToCart', {
-      content_ids: [String(id || 'item')],
-      content_name: String(name || 'AERA'),
-      content_type: 'product',
-      value: totalValue,
-      currency: 'KGS'
-    });
+    const metaCurrency = siteConfig.META_PIXEL_CURRENCY || 'USD';
+    const metaValue = metaCurrency === 'USD' ? convertKgsToMetaUsd(totalValue) : totalValue;
+    safeFbqTrack(
+      'AddToCart',
+      {
+        content_ids: [String(id || 'item')],
+        content_name: String(name || 'AERA'),
+        content_type: 'product',
+        value: metaValue,
+        currency: metaCurrency,
+        kgs_value: totalValue,
+        num_items: cleanQty
+      },
+      generateMetaEventId('atc')
+    );
     safeGtagEvent('add_to_cart', {
       currency: 'KGS',
       value: totalValue,
@@ -495,6 +604,41 @@
           quantity: cleanQty
         }
       ]
+    });
+  }
+
+  function trackInitiateCheckout(cartState) {
+    if (!cartState || !Array.isArray(cartState.items) || cartState.items.length === 0) return;
+    const totalKgs = Number(cartState.totalAmount) || 0;
+    const numItems = Number(cartState.totalCount) || cartState.items.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
+    const contentIds = cartState.items.map((item) => {
+      if (item.type === 'addon-filter') return siteConfig.filterCartridge?.id || 'FILTER-AR6662';
+      const model = getModelById(item.modelId);
+      return (model && (model.sku || model.id)) || String(item.modelId || 'item');
+    });
+    const metaCurrency = siteConfig.META_PIXEL_CURRENCY || 'USD';
+    const metaValue = metaCurrency === 'USD' ? convertKgsToMetaUsd(totalKgs) : totalKgs;
+    safeFbqTrack(
+      'InitiateCheckout',
+      {
+        content_ids: contentIds,
+        content_type: 'product',
+        num_items: numItems,
+        value: metaValue,
+        currency: metaCurrency,
+        kgs_value: totalKgs
+      },
+      generateMetaEventId('ic')
+    );
+    safeGtagEvent('begin_checkout', {
+      currency: 'KGS',
+      value: totalKgs,
+      items: cartState.items.map((item) => ({
+        item_id: String(item.modelId || item.key || 'item'),
+        item_name: String(item.name || 'AERA'),
+        price: Number(item.unitPrice) || 0,
+        quantity: Number(item.qty) || 1
+      }))
     });
   }
 
@@ -517,6 +661,7 @@
   // --- Отправка заказа: Meta Pixel + Telegram Webhook + WhatsApp Redirect (Шаг 4) ---
   async function submitOrder(orderInput, options = {}) {
     const utm = orderInput.utm || extractUtmParams();
+    const metaCtx = getMetaClickContext(utm);
     const totalAmount = Number(orderInput.totalAmount) || 0;
     const modelName = orderInput.modelName || 'AERA Sense';
     const packageName = orderInput.packageName || 'Базовый';
@@ -547,11 +692,19 @@
       utm
     };
 
-    // 1. Meta Pixel Lead Event + GA4/GTM generate_lead & quiz_complete
-    const fbqPayload = { value: totalAmount, currency: 'KGS' };
+    // 1. Meta Pixel Lead Event (USD для корректной аналитики в USD-кабинете + eventID для дедупликации с CAPI) + GA4
+    const metaCurrency = siteConfig.META_PIXEL_CURRENCY || 'USD';
+    const metaValue = metaCurrency === 'USD' ? convertKgsToMetaUsd(totalAmount) : totalAmount;
+    const leadEventId = generateMetaEventId('lead');
+    const fbqPayload = {
+      value: metaValue,
+      currency: metaCurrency,
+      kgs_value: totalAmount,
+      content_name: modelName
+    };
     if (typeof window !== 'undefined') {
-      window.__aeraLastFbqEvent = ['track', 'Lead', fbqPayload];
-      safeFbqTrack('Lead', fbqPayload);
+      window.__aeraLastFbqEvent = ['track', 'Lead', fbqPayload, { eventID: leadEventId }];
+      safeFbqTrack('Lead', fbqPayload, leadEventId);
     }
     trackGenerateLead({ totalAmount, modelName, packageName, source });
     trackQuizComplete(modelName);
@@ -605,7 +758,11 @@
                   payment_method: paymentMethod,
                   total_amount: totalAmount,
                   currency: 'KGS',
-                  utm
+                  utm,
+                  meta_event_id: leadEventId,
+                  meta_fbp: metaCtx.fbp || undefined,
+                  meta_fbc: metaCtx.fbc || undefined,
+                  event_source_url: metaCtx.eventSourceUrl || undefined
                 })
               })
             )
@@ -1689,16 +1846,20 @@
     }
 
     function openCart() {
+      const currentState = cartStore.getState();
       const formWrap = doc.getElementById('vb-cart-checkout');
       const successBox = doc.getElementById('vb-cart-success');
-      if (formWrap) formWrap.hidden = cartStore.getState().items.length === 0;
+      if (formWrap) formWrap.hidden = currentState.items.length === 0;
       if (successBox) {
         successBox.hidden = true;
         successBox.innerHTML = '';
       }
-      renderCart(cartStore.getState());
+      renderCart(currentState);
       syncProfileInputsToDom();
       openDialogModal(doc.getElementById('vb-cart'));
+      if (currentState.items.length > 0) {
+        trackInitiateCheckout(currentState);
+      }
     }
 
     function renderSuccessMarkup({ phone, summaryText, whatsappUrl, doneBtnId }) {
@@ -2459,6 +2620,35 @@
       }
     }
 
+    function trackDedicatedPageViewContent() {
+      if (typeof window === 'undefined' || !window.location || !window.location.pathname) return;
+      const pathname = String(window.location.pathname).toLowerCase().replace(/\/+$/, '') || '/';
+      if (pathname === '/sense' || pathname === '/sense.html') {
+        trackViewContent(getModelById('sense'), 'base');
+      } else if (pathname === '/pro-x' || pathname === '/pro-x.html') {
+        trackViewContent(getModelById('prox'), 'base');
+      } else if (pathname === '/compact' || pathname === '/compact.html') {
+        trackViewContent(getModelById('compact'), 'base');
+      } else if (pathname === '/filters' || pathname === '/filters.html') {
+        const fc = siteConfig.filterCartridge || {};
+        const price = Number(fc.standalonePrice) || 1290;
+        const metaCurrency = siteConfig.META_PIXEL_CURRENCY || 'USD';
+        const metaValue = metaCurrency === 'USD' ? convertKgsToMetaUsd(price) : price;
+        safeFbqTrack(
+          'ViewContent',
+          {
+            content_ids: [String(fc.id || 'FILTER-AR6662')],
+            content_name: String(fc.shortName || 'Запасной фильтр HEPA H13'),
+            content_type: 'product',
+            value: metaValue,
+            currency: metaCurrency,
+            kgs_value: price
+          },
+          generateMetaEventId('vc')
+        );
+      }
+    }
+
     extractUtmParams();
     bindContactLinks();
     renderPriceRange();
@@ -2472,6 +2662,7 @@
     bindEvents();
     syncProfileInputsToDom();
     applyInitialDeepLinks();
+    trackDedicatedPageViewContent();
     fetchLiveAirQuality();
     initLightweightTelemetry();
 
@@ -2487,10 +2678,13 @@
       renderQuiz,
       renderCart,
       fetchLiveAirQuality,
+      convertKgsToMetaUsd,
+      generateMetaEventId,
       trackWhatsAppClick,
       trackPhoneClick,
       trackViewContent,
       trackAddToCart,
+      trackInitiateCheckout,
       trackQuizComplete,
       trackGenerateLead,
       submitOrder
@@ -2533,10 +2727,13 @@
     buildQuickWhatsAppChatUrl,
     buildTelegramPayload,
     buildWhatsAppClickTelegramPayload,
+    convertKgsToMetaUsd,
+    generateMetaEventId,
     trackWhatsAppClick,
     trackPhoneClick,
     trackViewContent,
     trackAddToCart,
+    trackInitiateCheckout,
     trackQuizComplete,
     trackGenerateLead,
     submitOrder

@@ -38,6 +38,8 @@ const siteConfig = {
   WHATSAPP_HREF: CONTACTS.whatsappHref,
   WORK_HOURS: CONTACTS.workHours,
   META_PIXEL_ID: '1691984986055576',
+  META_PIXEL_CURRENCY: 'USD',
+  USD_RATE_KGS: 87.45,
 
   contacts: CONTACTS,
 
